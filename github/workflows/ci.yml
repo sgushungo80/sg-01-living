@@ -1,0 +1,17 @@
+name: SG-01 CI Truth
+on: [push, pull_request]
+jobs:
+  truth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check no secrets in code
+        run: |
+          ! grep -r -i "SG_TOKEN\|GH_TOKEN\|password\|private_key" --include="*.js" --include="*.md" . || exit 1
+          echo "no secrets found - pass"
+      - name: Check no empty catch
+        run: |
+          ! grep -n "catch.*{}" worker.js || exit 1
+          echo "no empty catch - pass"
+      - name: Check worker syntax
+        run: node --check worker.js && echo "syntax ok"
