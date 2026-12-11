@@ -1,4 +1,4 @@
-// rebuild 1 export default {
+ {// rebuild 1
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') {
