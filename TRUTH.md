@@ -32,3 +32,8 @@
     - Bad: stage filter-gate, blocked
     - Repeat: from_memory true, same id job_1797092784356
     - Date: 2026-12-12
+- Package 6 sg-01-dashboard: PASS
+    - Good: stage filter-gate-core-audit, CHAIN DONE
+    - Bad: stage filter-gate, blocked
+    - Status: 5 workers, audit_count 3
+    - Date: 2026-12-12
