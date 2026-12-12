@@ -23,3 +23,7 @@
     - Second: from_memory true, same id job_1797087565998
     - KV memory works
     - Date: 2026-12-12
+- Package 4 sg-01-audit: PASS
+    - POST: audit true, AUDIT LOGGED
+    - GET /audit: count 1, key audit:job_1797090892635
+    - Date: 2026-12-12
