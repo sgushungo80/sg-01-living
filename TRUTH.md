@@ -14,3 +14,7 @@
     - Bad: status blocked
     - CI: pass
     - Date: 2026-12-12
+- Package 2 sg-01-brain-gate: PASS
+    - Good: gate ALLOW, hash hash-5-hello, GATE PASSED
+    - Bad: gate BLOCK, status blocked
+    - Date: 2026-12-12
