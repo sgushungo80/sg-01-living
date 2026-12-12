@@ -27,3 +27,8 @@
     - POST: audit true, AUDIT LOGGED
     - GET /audit: count 1, key audit:job_1797090892635
     - Date: 2026-12-12
+- Package 5 sg-01-chain: PASS
+    - Good: stage filter-gate-core-audit, CHAIN DONE
+    - Bad: stage filter-gate, blocked
+    - Repeat: from_memory true, same id job_1797092784356
+    - Date: 2026-12-12
