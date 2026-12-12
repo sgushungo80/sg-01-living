@@ -1,25 +1,23 @@
-let MEMORY = [];
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/job" && request.method === "POST") {
       const body = await request.json().catch(()=>({}));
       const input = String(body.input || "");
-      // Check memory
-      const found = MEMORY.find(m => m.input === input);
+      const found = await env.MEMORY_KV.get(input);
       if (found) {
-        return Response.json({ok:true, id:found.id, job:body.job||"test", status:"completed", from_memory:true, result:found.result});
+        const saved = JSON.parse(found);
+        return Response.json({ok:true, id:saved.id, job:body.job||"test", status:"completed", from_memory:true, result:saved.result});
       }
       const id = "job_"+Date.now();
       const result = "CORE DONE - processed: " + input;
-      MEMORY.unshift({id, input, result});
-      MEMORY = MEMORY.slice(0,5);
-      console.log(JSON.stringify({time: new Date().toISOString(), id, memory_size: MEMORY.length}));
+      await env.MEMORY_KV.put(input, JSON.stringify({id, result}));
       return Response.json({ok:true, id, job:body.job||"test", status:"completed", from_memory:false, result});
     }
     if (url.pathname === "/memory") {
-      return Response.json({ok:true, memory: MEMORY});
+      const list = await env.MEMORY_KV.list();
+      return Response.json({ok:true, memory_keys: list.keys});
     }
-    return Response.json({ok:true, job:"health", status:"alive - core v1"});
+    return Response.json({ok:true, job:"health", status:"alive - core v1 kv"});
   }
 };
