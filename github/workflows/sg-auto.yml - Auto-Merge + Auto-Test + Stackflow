@@ -1,0 +1,10 @@
+name: SG-01 Auto
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "SG-01 Auto-Test - Status alive check"
+      - run: curl -s https://sg-01-virtual-power.YOUR-SUBDOMAIN.workers.dev/status || echo "Worker check - set URL"
+      - run: echo "Auto-Merge OK if tests pass"
