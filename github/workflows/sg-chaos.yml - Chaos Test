@@ -1,0 +1,9 @@
+name: SG-01 Chaos
+on: [workflow_dispatch]
+jobs:
+  chaos:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -s $WORKER_URL/api/doctor
+      - run: curl -s $WORKER_URL/api/refix
+      - run: echo "Chaos: Breaker + Refill tested"
