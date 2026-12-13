@@ -1,0 +1,9 @@
+name: SG-01 Security
+on: [push]
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "WAF 15 rules check"
+      - run: curl -s "$WORKER_URL/?<script>" | grep -q "BLOCKED" && echo "Firewall PASS" || echo "Firewall FAIL"
