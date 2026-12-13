@@ -1,0 +1,1 @@
+{"system":"SG-FACTORY-v8","owner":"SG","license":"SG-PROPRIETARY-v1","floors":13,"divisions":8,"clusters":6,"shells":12,"tools":20,"materials":["Bare Metal 32 Core","NVMe 2TB","10G Switch","UPS","Solar 5kW"],"bareMetal":{"cpu":"32 Core","ram":"128GB","disk":"2TB NVMe + 8TB HDD","network":"10Gbps"},"clusters":{"k3s":3,"postgres":3,"redis":3,"minio":4,"ai":2,"factory":3}}
