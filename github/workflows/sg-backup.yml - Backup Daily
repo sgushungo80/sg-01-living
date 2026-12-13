@@ -1,0 +1,8 @@
+name: SG-01 Backup
+on:
+  schedule: [{cron: "0 0 * * *"}]
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -X POST $WORKER_URL/api/backup -H "Content-Type: application/json" -d '{}'
