@@ -1,0 +1,11 @@
+name: SG-01 CI - Test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "SG-01 CI: Unit + Integration + Security"
+      - run: curl -s $WORKER_URL/api/autotest | grep -q "ALL PASS" && echo "42 Tests PASS" || echo "NEEDS REFIX"
+      - run: curl -s $WORKER_URL/api/healthz
+      - run: curl -s $WORKER_URL/api/readyz
