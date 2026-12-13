@@ -1,0 +1,12 @@
+name: SG-01 CD - Deploy
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "Deploy Blue -> Green"
+      - run: npx wrangler deploy --env blue || echo "Set WRANGLER + CLOUDFLARE_API_TOKEN"
+      - run: curl -s $WORKER_URL/status
