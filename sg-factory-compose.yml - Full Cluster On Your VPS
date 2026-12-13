@@ -1,0 +1,21 @@
+services:
+  sg-factory:
+    image: node:20
+    ports: ["8080:8080"]
+  sg-db:
+    image: postgres:16
+    environment: ["POSTGRES_DB=sg_factory"]
+  sg-cache:
+    image: redis:7
+  sg-minio:
+    image: minio/minio
+    ports: ["9000:9000"]
+  sg-ollama:
+    image: ollama/ollama
+    ports: ["11434:11434"]
+  sg-grafana:
+    image: grafana/grafana
+    ports: ["3000:3000"]
+  sg-traefik:
+    image: traefik:v3
+    ports: ["80:80","443:443"]
