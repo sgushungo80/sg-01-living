@@ -1,0 +1,17 @@
+#cloud-config
+# SG-CLOUD-POWER-OS - First Boot - Config Only
+users:
+    - name: sg
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    ssh_authorized_keys:
+            - "REPLACE_WITH_YOUR_SSH_KEY - NEVER PUT PRIVATE KEY IN GITHUB"
+packages:
+    - curl
+    - git
+    - nodejs
+    - npm
+runcmd:
+    - echo "SG-CLOUD-POWER-OS v12.5.0 - Company SG TECHNOLOGY - Owner SG" > /home/sg/OS.txt
+    - git clone https://github.com/sgushungo80/sg-01-living.git /home/sg/sg-01-living
+    - echo "mysite.com KEPT - Not touched" >> /home/sg/OS.txt
