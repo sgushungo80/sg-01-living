@@ -11,7 +11,7 @@
 - Meaning: Cloud + Power + OS in 1. Not 3 separate.
 - Company: SG TECHNOLOGY - OS: SG-CLOUD-POWER-OS
 - Chain: CLOUD -> POWER -> FILTER -> GATE -> CORE -> AUDIT -> CHAIN -> SITE
-- Truth: 70% sovereign -> 75% sovereign after v12.4.2, 90% provable, no 100% claims. Sim is model, not reality. No secrets in GitHub, ever.
+- Truth: 75% sovereign ESTIMATE, 90% provable ESTIMATE, no 100% claims. Sim is model, not reality. No secrets in GitHub, ever.
 - mysite.com: KEPT - Not touched, not deleted, OS v1.0 proof
 
 ## What We Own - Forever
@@ -28,6 +28,7 @@
 - One package dies, others live
 - If not in TRUTH.md with PASS + Date, it does not exist
 - Sim is model, not reality
+- Sovereign % is estimate, not measured
 
 ---
 
@@ -60,7 +61,7 @@
 
 - Package 6 sg-01-dashboard: PASS
     - Date: 2026-12-12
-    - Test: Dashboard showed workers, audit_count
+    - Test: Dashboard showed audit_count
     - Note: Part of OS Dashboard
 
 - Package 7 sg-cloud-power-os: PASS
@@ -84,16 +85,18 @@
     - Ledger: Virtual Power Ledger - Model, not reality
     - Date: 2026-12-16
 
-- Package 9 sg-01-technology: DONE - See Package 7
+- Package 9 sg-01-technology: DONE - Rename, Not Separate Worker
     - Old name SG TECHNOLOGY v12.3 renamed to SG-CLOUD-POWER-OS v12.4.2
     - Company stays SG TECHNOLOGY, OS is SG-CLOUD-POWER-OS
     - Like: Company Microsoft, OS Windows. Company SG TECHNOLOGY, OS SG-CLOUD-POWER-OS
+    - Not a separate worker, it is the rename. No separate test needed.
     - Date: 2026-12-16
 
 - Package 10 sg-data-kv: PASS
     - Worker: https://sg-cloud-power-os-create.gushungos1980.workers.dev/api/dashboard
     - Binding: MEMORY_KV bound in Cloudflare Worker Settings -> Bindings
-    - GET /api/dashboard: ok true, system SG-CLOUD-POWER-OS-v12.4.2, workers 7, audit_count 3, kvBound true
+    - GET /api/dashboard: ok true, system SG-CLOUD-POWER-OS-v12.4.2, workers 1 live (sg-cloud-power-os-create), audit_count 3, kvBound true
+    - Note: Code returns workers: 7 hardcoded - Means 7 stages, not 7 workers. Fix in v12.4.3 to return real count. Truth: 1 live worker.
     - Test: Same input hello twice, 2nd from_memory true, same jobId job_2cf24dba5fb0 - Proof KV works
     - Date: 2026-12-16
     - Note: D1 + R2 3 copies still PENDING - KV is 1 copy, need D1 + R2 backup later for full 3 copies
@@ -116,8 +119,9 @@
 - DONE / Renamed: 1 - Package 9
 - PENDING: 2 - Packages 11, 12
 - OS: SG-CLOUD-POWER-OS v12.4.2 - LIVE at https://sg-cloud-power-os-create.gushungos1980.workers.dev/
-- Sovereign: 75% - Up from 70% after KV + Power Ledger live
-- Provable: 90% - Every PASS has real jobId, real hash, real date
+- Live Workers: 1 - sg-cloud-power-os-create
+- Sovereign: 75% ESTIMATE - Up from 70% estimate after KV + Power Ledger live - Not measured, estimate only
+- Provable: 90% ESTIMATE - Every PASS has real jobId, real hash, real date
 - First Site: mysite.com - KEPT, not deleted, not touched
 - Next: Package 11 Backup Restore, then Package 12 KVM, then stop
 - Rule: OS first, then everything else. OS integrated, verified, locked.
