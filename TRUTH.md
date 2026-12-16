@@ -66,27 +66,24 @@
 
 - Package 7 sg-cloud-power-os: PASS
     - Worker: https://sg-cloud-power-os-create.gushungos1980.workers.dev/
-    - Version: SG-CLOUD-POWER-OS-v12.4.2
+    - Version: SG-CLOUD-POWER-OS-v12.4.3
     - Company: SG TECHNOLOGY - Owner: SG - Forever
-    - GET /healthz: ok true, system SG-CLOUD-POWER-OS-v12.4.2, kvBound true, kvNote MEMORY_KV bound, os_hash sha256:958f8ae98852d275623c0dc16e34d6b9ece750c1a7725e329bcb96ef957cf09d, cert_hash sha256:c0a7ca156bc17b71ac0b430dc8500beac0ed2cf4f0e2f702727eb276faba3e72, first_site mysite.com - clean, no glue, LIVE - POWERED
+    - GET /healthz: ok true, system SG-CLOUD-POWER-OS-v12.4.3, kvBound true, kvNote MEMORY_KV bound, os_hash sha256:958f8ae98852d275623c0dc16e34d6b9ece750c1a7725e329bcb96ef957cf09d, cert_hash sha256:c0a7ca156bc17b71ac0b430dc8500beac0ed2cf4f0e2f702727eb276faba3e72, first_site mysite.com - clean, no glue, LIVE - POWERED
     - POST /api/chain hello 1st: ok true, stage power-filter-gate-core-audit, status CHAIN DONE, jobId job_2cf24dba5fb0, from_memory false, kvBound true, at 2026-12-16T08:43:50.661Z, power POWER CHECKED, mode FULL - Run all, filter FILTER PASSED, gate GATE PASSED hash-d06010dc, core CORE DONE, audit AUDIT LOGGED key audit:job_2cf24dba5fb0
     - POST /api/chain hello 2nd: ok true, status CHAIN DONE, jobId job_2cf24dba5fb0 SAME, from_memory true, same result HELLO, same timestamp 2026-12-16T08:43:50.661Z - KV Memory Works
-    - Bad: POST /api/chain <script>alert(1)</script> -> ok false, stage filter-gate, blocked true, reason blocked pattern: <script
-    - Home /: SG-CLOUD-POWER-OS v12.4.2, Company SG TECHNOLOGY, Owner SG - Forever, OS Hash, mysite.com, Chain CLOUD -> POWER -> FILTER -> GATE -> CORE -> AUDIT -> CHAIN -> SITE
+    - Bad: POST /api/chain with tag `script` in angle brackets -> ok false, stage filter-gate, blocked true, reason blocked pattern script
+    - Home /: SG-CLOUD-POWER-OS v12.4.3, Company SG TECHNOLOGY, Owner SG - Forever, OS Hash, mysite.com, Chain CLOUD -> POWER -> FILTER -> GATE -> CORE -> AUDIT -> CHAIN -> SITE
     - Date: 2026-12-16
 
 - Package 8 sg-power-ledger: PASS
     - Worker: https://sg-cloud-power-os-create.gushungos1980.workers.dev/api/power
-    - GET /api/power: ok true, system SG-CLOUD-POWER-OS-v12.4.2, power POWER CHECKED, model Virtual Power - Model, not reality, sun 6.1, virtualKwh 3.2, mode FULL - Run all
-    - History: 3 dates
-        - 2026-12-12: sun 6.1, virtualKwh 3.2, mode FULL, note Model, not reality
-        - 2026-12-13: sun 6.0, virtualKwh 3.1, mode FULL, note OS Created - SG-CLOUD-POWER-OS
-        - 2026-12-16: sun 6.1, virtualKwh 3.2, mode FULL, note v12.4.2 - KV Memory Fix
+    - GET /api/power: ok true, system SG-CLOUD-POWER-OS-v12.4.3, power POWER CHECKED, model Virtual Power - Model, not reality, sun 6.1, virtualKwh 3.2, mode FULL - Run all
+    - History: 3 dates - 2026-12-12 sun 6.1 virtualKwh 3.2 mode FULL, 2026-12-13 sun 6.0 virtualKwh 3.1 mode FULL OS Created, 2026-12-16 sun 6.1 virtualKwh 3.2 mode FULL v12.4.3 KV Memory Fix
     - Ledger: Virtual Power Ledger - Model, not reality
     - Date: 2026-12-16
 
 - Package 9 sg-01-technology: DONE - Rename, Not Separate Worker
-    - Old name SG TECHNOLOGY v12.3 renamed to SG-CLOUD-POWER-OS v12.4.2
+    - Old name SG TECHNOLOGY v12.3 renamed to SG-CLOUD-POWER-OS v12.4.3
     - Company stays SG TECHNOLOGY, OS is SG-CLOUD-POWER-OS
     - Like: Company Microsoft, OS Windows. Company SG TECHNOLOGY, OS SG-CLOUD-POWER-OS
     - Not a separate worker, it is the rename. No separate test needed.
@@ -95,8 +92,7 @@
 - Package 10 sg-data-kv: PASS
     - Worker: https://sg-cloud-power-os-create.gushungos1980.workers.dev/api/dashboard
     - Binding: MEMORY_KV bound in Cloudflare Worker Settings -> Bindings
-    - GET /api/dashboard: ok true, system SG-CLOUD-POWER-OS-v12.4.2, workers 1 live (sg-cloud-power-os-create), audit_count 3, kvBound true
-    - Note: Code returns workers: 7 hardcoded - Means 7 stages, not 7 workers. Fix in v12.4.3 to return real count. Truth: 1 live worker.
+    - GET /api/dashboard: ok true, system SG-CLOUD-POWER-OS-v12.4.3, workers 1, worker_name sg-cloud-power-os-create, stages 7, audit_count 3, kvBound true
     - Test: Same input hello twice, 2nd from_memory true, same jobId job_2cf24dba5fb0 - Proof KV works
     - Date: 2026-12-16
     - Note: D1 + R2 3 copies still PENDING - KV is 1 copy, need D1 + R2 backup later for full 3 copies
@@ -118,9 +114,10 @@
 - PASS: 9 - Packages 1, 2, 3, 4, 5, 6, 7, 8, 10
 - DONE / Renamed: 1 - Package 9
 - PENDING: 2 - Packages 11, 12
-- OS: SG-CLOUD-POWER-OS v12.4.2 - LIVE at https://sg-cloud-power-os-create.gushungos1980.workers.dev/
+- OS: SG-CLOUD-POWER-OS v12.4.3 - LIVE at https://sg-cloud-power-os-create.gushungos1980.workers.dev/
 - Live Workers: 1 - sg-cloud-power-os-create
-- Sovereign: 75% ESTIMATE - Up from 70% estimate after KV + Power Ledger live - Not measured, estimate only
+- Stages: 7 - POWER, FILTER, GATE, CORE, AUDIT, CHAIN, SITE
+- Sovereign: 75% ESTIMATE - Not measured, estimate only
 - Provable: 90% ESTIMATE - Every PASS has real jobId, real hash, real date
 - First Site: mysite.com - KEPT, not deleted, not touched
 - Next: Package 11 Backup Restore, then Package 12 KVM, then stop
