@@ -72,4 +72,10 @@
 - No live KVM yet - Config only
 - No sgtechnology.com yet - Born on sg-01-living.pages.dev + duckdns
 - No Pvt Ltd yet - Registration later
-- No 100% sovereign - 70% now, 90% provable
+- No 100% sovereign - 70% now, 90% provable      - Package 7 sg-cloud-power-os: PASS
+    - Worker: https://sg-cloud-power-os-create.gushungos1980.workers.dev/
+    - GET /healthz: ok true, system SG-CLOUD-POWER-OS-v12.4.1, os_hash sha256:958f8ae98852d275623c0dc16e34d6b9ece750c1a7725e329bcb96ef957cf09d, cert_hash sha256:c0a7ca156bc17b71ac0b430dc8500beac0ed2cf4f0e2f702727eb276faba3e72, first_site mysite.com
+    - POST /api/chain hello: ok true, stage power-filter-gate-core-audit, CHAIN DONE, jobId job_1797405828978, power POWER CHECKED, mode FULL - Run all, filter FILTER PASSED, gate GATE PASSED hash-d06010dc, core CORE DONE from_memory false, audit AUDIT LOGGED key audit:job_1797405828978
+    - Bad: POST /api/chain <script> -> blocked true, stage filter-gate, reason blocked pattern: <script
+    - Home /: SG-CLOUD-POWER-OS v12.4.1, Company SG TECHNOLOGY, Owner SG - Forever
+    - Date: 2026-12-16
