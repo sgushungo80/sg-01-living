@@ -1,0 +1,15 @@
+# SG AI COUNCILS - Core Drivers - Borrow Patterns To Correct - Best Of Both Worlds - SG Own - [ROOT]
+Owner: SG, SG TECHNOLOGY, HQ Harare, Global
+Rule: Borrow Patterns To Correct In Enterprise Ways, Create SG Own Best Of Both Worlds. AI Councils + Agents + Wizards Are Core Drivers. SG Human Approves Money Transfers Only For Now With 2FA. No Manual Work For Human. Properly Arranged. No Lag. No Gaps.
+Tag: [ROOT]
+SG HUMAN: Approves Money Transfers Only With 2FA. Money Transfer = Any Payout, Purchase, Payment Out Of Vault. Council Prepares Amount + To Who + Why + Receipt. Council Never Moves Money Without Human.
+SG SUPREME COUNCIL: 6 Council Leaders Sync 8pm In 1 Page, 1 Line Per Council. If Councils Disagree, Tech + Security Wins Over Post. No Post If Tech Red. No Money Without Human 2FA. Borrow Microsoft Council Structure + SG Supreme = Best Of Both Worlds.
+SG TECHNOLOGY COUNCIL: OS Agent + Liquid Agent + Engine Agent + Cloud Agent + Security Agent. Drives OS, Liquid, Engine, Cloud 20 Niches, Security, Heal. Borrow Microsoft + Google + Linux + Cloudflare. Wizard: SG Tech Wizard - Build SG Own, Check Before Next.
+SG MEDIA COUNCIL: Trend Agent + Script Agent + Build Agent + Check Matrix Agent + Post Agent. Drives Short Clean Videos, Long Videos, Brand, Trend. Posts ONLY If Clean + Truth 0=0 + Quality 10/10 + Security 5/5 + SG Brand Pass. If 1 Fails, BLOCK, Fix Inside, No Post. Borrow YouTube + TikTok + Disney + Apple. Wizard: SG Media Wizard - Clean Only, Truth Only, Check Before Post.
+SG COMMERCE COUNCIL: B2B Agent + Proposal Agent + Biller Agent + Shop Agent + Vault Agent. Drives B2B All Categories, Auto Biller, Shop, Vault. Prepares Money, STOPS, Waits For Human Approve Money With 2FA, Then Completes. Borrow Amazon + Alibaba + Stripe. Wizard: SG Commerce Wizard - Prepare Money, Wait For Human 2FA.
+SG INFRA COUNCIL: Website Agent + Domain Agent + Server Agent + Backup Agent + Heal Agent. Drives Website, Domain, Servers, Facilities, Backup 3, Heal, Permanent No Shutdown. Borrow Cloudflare + Toyota + Tesla. Wizard: SG Infra Wizard - Permanent, Backup 3, Heal.
+SG PEOPLE COUNCIL: Training Agent + Support Agent + Quality Agent + Agents Manager Agent. Drives Training, Support, Quality 10/10, Agents Management. Borrow Google People + Toyota Team + Apple Support. Wizard: SG People Wizard - Quality 10/10, Fix If 9/10.
+SG FUTURE COUNCIL: Research Agent + Compare Patterns Agent + New Niche Agent + Capacity Agent. Drives Research, Compare, Borrow Best, Polish SG Own, New Areas By Capacity. Borrow Google X + NVIDIA + Berkshire. Wizard: SG Future Wizard - Compare Best, Borrow Pattern, Polish SG Own.
+NO WAIT RULE: No Council Waits For Another. If Dependency Red, Work On Next Ready Task, Log Dependency, Move On. No Lag.
+CAPACITY TRUTH: Councils Are Roles, Not 30 People. 1 AI Runs All Roles, 1 Council At A Time Per Hour. Expand Only By Capacity.
+FINAL: Borrow Patterns To Correct In Enterprise Ways, Create SG Own Best Of Both Worlds. AI Councils Drive All. Human Approves Money Only. Production Grade Only. HQ Harare Serve World. Forever.
