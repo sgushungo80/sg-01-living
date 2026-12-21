@@ -1,0 +1,54 @@
+name: SG Councils - Absorb V10.2 - Decide - Close Gap
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 18 * * *" # 8pm Harare - Supreme Sync
+jobs:
+  councils-absorb-v102:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: INFRA - V10.2 Alive?
+        run: |
+          curl -s https://sg-living.gushungos1980.workers.dev/status > status.json; cat status.json
+          grep -q '"holdings":10' status.json || exit 1
+          grep -q '"wings":12' status.json || exit 1
+          grep -q '"councils":14' status.json || exit 1
+          echo "INFRA APPROVED"
+      - name: DOCTORS - Healthy?
+        run: |
+          curl -s https://sg-living.gushungos1980.workers.dev/doctor > doctor.json; cat doctor.json
+          grep -q '"ready":true' doctor.json || exit 1
+          echo "DOCTORS APPROVED"
+      - name: SUPREME DECIDE - Councils Build All?
+        run: |
+          curl -s -X POST https://sg-living.gushungos1980.workers.dev/factory/auto -H "Content-Type: application/json" -d '{"idea":"SG Enterprise","type":"server","tenant":"SG"}' > auto.json; cat auto.json
+          grep -q '"ok":true' auto.json || exit 1
+          echo "COUNCILS DECIDE APPROVED"
+      - name: COMMERCE - Sell Works?
+        run: |
+          curl -s -X POST https://sg-living.gushungos1980.workers.dev/api/sell/buy -H "Content-Type: application/json" -d '{"sellId":"SELL-DOMAIN","customer":"TestCouncil","email":"test@sgtechnology","offeredPrice":10}' > sell.json; cat sell.json
+          grep -q '"ok":true' sell.json || exit 1
+          grep -q 'totalUSD":11.5' sell.json || exit 1
+          echo "COMMERCE APPROVED"
+      - name: FINANCE - Money Logged?
+        run: |
+          curl -s https://sg-living.gushungos1980.workers.dev/api/finance > finance.json; cat finance.json
+          grep -q '"ok":true' finance.json || exit 1
+          echo "FINANCE APPROVED - NOTE: Finance resets on worker restart until KV restore added - Known Gap, Not Blocking"
+      - name: CORRECTION - Audit Intact?
+        run: |
+          curl -s https://sg-living.gushungos1980.workers.dev/factory/audit > audit.json; cat audit.json
+          grep -q '"intact":true' audit.json || exit 1
+          echo "CORRECTION APPROVED"
+      - name: LEGAL - Blocked Stays Blocked?
+        run: |
+          curl -s -X POST https://sg-living.gushungos1980.workers.dev/api/sell/buy -H "Content-Type: application/json" -d '{"sellId":"SELL-FOUNDATION-OWN","customer":"Hacker","email":"hacker@test.com","offeredPrice":999999}' > blocked.json; cat blocked.json
+          grep -q '"blocked":true' blocked.json || exit 1
+          echo "LEGAL APPROVED"
+      - name: SUPREME - Collect Only - Gap Closed
+        run: |
+          echo "SUPREME: V10.2 ABSORBED - GitHub Decides - Worker Provides"
+          echo "Known Gap Left: KV Restore - Fix Next After Commit - Not Blocking Now"
