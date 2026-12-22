@@ -1,3 +1,4 @@
-name = "sg-01-living"
+name = "sg-living"
 main = "worker.js"
-compatibility_date = "2024-01-01"
+compatibility_date = "2024-11-12"
+workers_dev = true
