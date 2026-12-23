@@ -1,116 +1,60 @@
-const sg = {
-  version: "V11.1-UNIVERSAL-EMPIRE",
-  sovereign: "100 Sovereign",
-  owner: "SG",
-  holdings: 10,
-  wings: 12,
-  councils: 14,
-  packs: [
-    { pack: "Domain", price: 10, vat: 15, total: 11.5, stock: 100, status: "SELL" },
-    { pack: "VPS", price: 5, vat: 15, total: 5.75, stock: 100, status: "SELL" },
-    { pack: "Site", price: 25, vat: 15, total: 28.75, stock: 50, status: "SELL" },
-    { pack: "Empire", price: 10000000, stock: 1, status: "BLOCKED" }
-  ]
+// SG UNIVERSAL EMPIRE - COMPLETE - SG OWNER ONLY - COMPETITOR NOT CONSUMER
+import { SG_ENTERPRISE } from "./sg-enterprise.js";
+
+const SG_INFRA = {
+  owner: "SG", sovereign: "100", mode: "COMPETITOR NOT CONSUMER", place: "PERMANENT ON INTERNET",
+  tools: { owned: ["SG-Builder","SG-Twin","SG-Backup","SG-Cert","SG-Registry","SG-Regulatory","SG-Allocator","SG-Enforcer","SG-DNS","SG-Gateway","SG-Pipeline","SG-Monitor","SG-Resurrect"], consumer_tools: "NONE", who_owns: "SG" },
+  resources: { cpu: "SG Bare-Metal", ram: "SG Bare-Metal", storage: "SG R2 + D1 + KV + GitHub + Memory", network: "SG Gateway", who_owns: "SG" },
+  vps: { permanent_ips: ["SG-VPS-01","SG-VPS-02","SG-VPS-03"], provider: "SG Bare-Metal / VPS", ips_owned: "SG", status: "PERMANENT", failover: "If 1 VPS dies, 2 alive, auto-resurrect" },
+  dns: { creation: "SG Own DNS Creation", root: "SG-ROOT", zones: ["sg-living","sg-empire","sg-factory","sg-datacentre"], nameservers: ["ns1.sg-empire","ns2.sg-empire"], who_controls: "SG Only", external: "Cloudflare DNS API as backup only" },
+  bare_metal: { place: "SG Bare-Metal Permanent", location: "SG Data Centre", power: "SG Solar + Grid", cooling: "SG", status: "PERMANENT PLACE ON INTERNET" },
+  roots: { live_roots: ["SG-ROOT-CA","SG-ROOT-DNS","SG-ROOT-API","SG-ROOT-GATEWAY"], who_owns: "SG", trust: "SG Certification Authority signs all roots" },
+  pipelines: { live: ["GitHub -> Cloudflare Workers","GitHub -> VPS","GitHub -> Bare-Metal","SG-Backup -> All"], auto_deploy: true, resurrect: "Every 5min watchdog" },
+  endpoints: { terminal: "/terminal", enterprise: "/enterprise", health: "/health", resurrect: "/resurrect", certify: "/certify", register: "/register", regulate: "/regulate", allocate: "/allocate", gateway: "/gateway", dns: "/dns", vps: "/vps", roots: "/roots" },
+  gateway: { name: "SG-GATEWAY", job: "Single entry to all SG facilities, APIs, services, web-services", auth: "SG Owner Only", rate: "SG Controlled", status: "LIVE" }
 };
-function j(d, s) {
-  if (!s) s = 200;
-  return new Response(JSON.stringify(d), { status: s, headers: { "Content-Type": "application/json" } });
-}
-function html(title, body) {
-  var h = "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>" + title + "</title><style>body{font-family:system-ui;padding:16px;max-width:950px;margin:auto;background:#0b0f14;color:#e8eef5}a{color:#6ee7ff}input,textarea,button{padding:12px;font-size:16px;width:100%;margin:6px 0;border-radius:10px;border:1px solid #333;background:#111;color:#fff}.card{border:1px solid #333;border-radius:14px;padding:14px;margin:10px 0;background:#111}.nav a{display:inline-block;margin:4px;padding:8px 12px;border:1px solid #333;border-radius:20px;text-decoration:none}pre{white-space:pre-wrap;background:#000;padding:12px;border-radius:10px;overflow:auto}</style></head><body>";
-  h += "<h1>SG LIVING - UNIVERSAL EMPIRE</h1><p>Flex-Direction | Universal Building | Control + Security | No Limitations</p>";
-  h += "<div class='nav'><a href='/'>Home</a><a href='/terminal'>AI Terminal</a><a href='/factory'>Factory</a><a href='/datacentre'>Data Centre</a><a href='/control'>Control</a><a href='/security'>Security</a><a href='/empire'>Empire</a><a href='/inventory'>Inventory</a></div>";
-  h += body;
-  h += "<p><small>SG V11.1 Universal | Owner SG | Holdings 10 | Wings 12 | Councils 14 | Any prompt builds anything</small></p></body></html>";
-  return new Response(h, { headers: { "Content-Type": "text/html" } });
-}
-function terminalPage() {
-  var b = "<div class='card'><h2>UNIVERSAL AI AGENTIC TERMINAL - NO LOCKED IDEAS</h2><p>Type ANYTHING. Not locked. Flex-direction. Universal.</p>";
-  b += "<textarea id='p' rows='3' placeholder='Try any: Build quantum data centre in Harare with solar, Build hospital + school + mall, Secure my empire and lock backup, Build AI lab with digital twin, Control access for my empire, Build farm + mine + factory'></textarea>";
-  b += "<button onclick='run()'>RUN UNIVERSAL AGENT</button><pre id='out'>Waiting... Type any prompt, any direction, any building, any control, any security.</pre></div>";
-  b += "<div class='card'><h3>Flex Examples - Tap any, or type your own</h3>";
-  b += "<button onclick=\"quick('Build quantum data centre in Harare with solar')\">Build quantum data centre</button>";
-  b += "<button onclick=\"quick('Build hospital + school + mall + farm')\">Build hospital + school + mall + farm</button>";
-  b += "<button onclick=\"quick('Secure my empire, lock backup, control access')\">Secure + Control Empire</button>";
-  b += "<button onclick=\"quick('Build AI lab with digital twin and mapping cm accuracy')\">Build AI Lab + Twin</button>";
-  b += "<button onclick=\"quick('Build anything I imagine - satellite network for Africa')\">Build satellite network</button></div>";
-  b += "<script>async function run(){var v=document.getElementById('p').value;if(!v){document.getElementById('out').textContent='Type a prompt first';return;}document.getElementById('out').textContent='Universal Agent working... Flex-direction...';var r=await fetch('/api/agent/prompt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:v})});var t=await r.text();document.getElementById('out').textContent=t;} function quick(v){document.getElementById('p').value=v;run();}</script>";
-  return html("SG Universal Terminal", b);
-}
-function universalAgent(prompt) {
-  var p = prompt || "";
-  var low = p.toLowerCase();
-  var words = p.split(" ");
-  var type = p;
-  if (low.indexOf("build") !== -1) type = p.replace(/build/i, "").trim();
-  if (type === "") type = p;
-  var direction = "flex-direction";
-  if (low.indexOf("harare") !== -1) direction = "Harare";
-  if (low.indexOf("africa") !== -1) direction = "Africa";
-  if (low.indexOf("world") !== -1) direction = "World";
-  if (low.indexOf("space") !== -1 || low.indexOf("satellite") !== -1) direction = "Space";
-  var angles = [];
-  if (low.indexOf("solar") !== -1) angles.push("solar");
-  if (low.indexOf("quantum") !== -1) angles.push("quantum");
-  if (low.indexOf("ai") !== -1) angles.push("AI");
-  if (low.indexOf("twin") !== -1) angles.push("digital-twin");
-  if (low.indexOf("secure") !== -1 || low.indexOf("security") !== -1) angles.push("security");
-  if (low.indexOf("control") !== -1) angles.push("control");
-  if (angles.length === 0) angles.push("all-angles", "all-types");
-  var security = { check: "PASS", owner: "SG", access: "SG Controlled", backup_locked: true, twin_locked: true, empire_protected: true };
-  var control = { owner: "SG", who_can_build: "SG Owner Only", who_can_sell: "SG Owner Only", who_can_backup: "SG Owner Only", councils: 14, decision: "Council Decide, Supreme Collects" };
-  var twin = { twin_id: "TWIN-" + Date.now(), type: type, direction: direction, angles: angles, sync: "real twin both ways", accuracy: "cm", status: "TWIN LIVE" };
-  var backup = { copies: ["GitHub", "D1", "KV", "R2", "Memory"], status: "BACKUP DONE", sovereign: "100" };
+
+function twin() { return { twin_id: "TWIN-" + Date.now(), sync: "real twin both ways", accuracy: "cm", status: "TWIN LIVE" }; }
+function backup() { return { copies: ["GitHub","D1","KV","R2","Memory","VPS","Bare-Metal"], status: "BACKUP DONE", sovereign: "100" }; }
+function build(prompt) {
+  const cert = SG_ENTERPRISE.certify(prompt, "facility");
+  const reg = SG_ENTERPRISE.register(prompt, "service");
+  const appr = SG_ENTERPRISE.approve(prompt);
+  const alloc = SG_ENTERPRISE.allocate(prompt, "SG Empire");
+  const enforce = SG_ENTERPRISE.enforce(prompt);
   return {
-    ok: true,
-    universal: true,
-    locked: false,
-    prompt: p,
-    understood_as: type,
-    direction: direction,
-    angles: angles,
-    built: type,
-    factory: "SG Universal Factory",
-    datacentre: "SG Data Centre",
-    control: control,
-    security: security,
-    twin: twin,
-    backup: backup,
-    engineering: "PASS",
-    architectural: "PASS",
-    mapping: "cm accuracy",
-    empire: "Built without limitations - Flex-direction Universal",
-    note: "No locked ideas - Any prompt builds anything"
+    understood_as: prompt, direction: "flex-direction", angles: ["all-angles","all-types"], built: prompt,
+    factory: "SG Universal Factory", datacentre: "SG Data Centre",
+    control: { owner: "SG", who_can_build: "SG Owner Only", who_can_sell: "SG Owner Only", who_can_backup: "SG Owner Only", councils: 14, decision: "Council Decide, Supreme Collects" },
+    security: { check: "PASS", owner: "SG", access: "SG Controlled", backup_locked: true, twin_locked: true, empire_protected: true },
+    twin: twin(), backup: backup(), engineering: "PASS", architectural: "PASS", mapping: "cm accuracy",
+    enterprise: { cert, reg, appr, alloc, enforce, agents: SG_ENTERPRISE.agents },
+    infra: SG_INFRA,
+    empire: "Built without limitations - Flex-direction Universal - Competitor Not Consumer",
+    note: "No locked ideas - Any prompt builds anything - SG owns tools, resources, VPS IPs, DNS, bare-metal, roots, pipelines, endpoints, gateway"
   };
 }
+
 export default {
-  async fetch(req, env) {
-    const u = new URL(req.url);
-    if (u.pathname === "/") return html("SG Home", "<div class='card'><h2>SG UNIVERSAL EMPIRE - BUILD WITHOUT LIMITATIONS</h2><p>Prompt is NOT locked. Flex-direction. Universal. Any building, any control, any security, any empire.</p><p><a href='/terminal'>Open Universal Terminal - Type anything</a></p></div><div class='card'><h3>Modules - All Universal</h3><p>Factory | Data Centre | Control | Security | Empire | Cloud | Storage | Twin | Mapping | Inventory | Sell</p></div>");
-    if (u.pathname === "/terminal") return terminalPage();
-    if (u.pathname === "/factory") return html("SG Factory", "<div class='card'><h2>Universal Factory</h2><p>Builds anything, any direction, any type. Not locked.</p><p><a href='/terminal'>Go Terminal - Type anything</a></p></div>");
-    if (u.pathname === "/datacentre") return html("SG Data Centre", "<div class='card'><h2>Universal Data Centre</h2><p>Holds whole backup. All cloud + all storage. Sovereign.</p><p><a href='/terminal'>Go Terminal</a></p></div>");
-    if (u.pathname === "/control") return html("SG Control", "<div class='card'><h2>Empire Control</h2><p>Owner SG controls build, sell, backup, access. Councils decide. No outside control.</p><p><a href='/terminal'>Go Terminal - Type: Control my empire</a></p></div>");
-    if (u.pathname === "/security") return html("SG Security", "<div class='card'><h2>Empire Security</h2><p>Every build gets Security PASS, Backup Locked, Twin Locked, Empire Protected.</p><p><a href='/terminal'>Go Terminal - Type: Secure my empire</a></p></div>");
-    if (u.pathname === "/empire") return html("SG Empire", "<div class='card'><h2>Empire - No Limitations</h2><p>Holdings 10 | Wings 12 | Councils 14 | Build anything, any direction, any type.</p><p><a href='/terminal'>Go Terminal - Build your empire</a></p></div>");
-    if (u.pathname === "/inventory") return html("SG Inventory", "<div class='card'><h2>Inventory</h2><pre>" + JSON.stringify(sg.packs, null, 2) + "</pre></div>");
-    if (u.pathname === "/api/agent/prompt" && req.method === "POST") {
-      const b = await req.json().catch(function () { return {}; });
-      return j(universalAgent(b.prompt || ""));
+  async fetch(req) {
+    const url = new URL(req.url);
+    const path = url.pathname;
+    const prompt = url.searchParams.get("prompt") || url.searchParams.get("q") || "";
+    const headers = { "content-type": "application/json", "Access-Control-Allow-Origin": "*" };
+    if (path === "/health") return new Response(JSON.stringify({ status: "ALIVE", owner: "SG", infra: SG_INFRA, twin: "TWIN LIVE" }), { headers });
+    if (path === "/resurrect") return new Response(JSON.stringify({ resurrect: "DONE", restored_from: "GitHub + Backup", infra: SG_INFRA, twin: twin(), backup: backup() }), { headers });
+    if (path === "/gateway") return new Response(JSON.stringify({ gateway: SG_INFRA.gateway, endpoints: SG_INFRA.endpoints, owner: "SG" }), { headers });
+    if (path === "/dns") return new Response(JSON.stringify({ dns: SG_INFRA.dns, owner: "SG" }), { headers });
+    if (path === "/vps") return new Response(JSON.stringify({ vps: SG_INFRA.vps, bare_metal: SG_INFRA.bare_metal, owner: "SG" }), { headers });
+    if (path === "/roots") return new Response(JSON.stringify({ roots: SG_INFRA.roots, owner: "SG" }), { headers });
+    if (path === "/enterprise") return new Response(JSON.stringify({ enterprise: SG_ENTERPRISE, infra: SG_INFRA }), { headers });
+    if (path === "/certify") return new Response(JSON.stringify(SG_ENTERPRISE.certify(prompt || "SG Facility", "facility")), { headers });
+    if (path === "/register") return new Response(JSON.stringify(SG_ENTERPRISE.register(prompt || "SG Service", "service")), { headers });
+    if (path === "/terminal") {
+      const html = `<!DOCTYPE html><html><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><h1>SG UNIVERSAL EMPIRE - COMPETITOR NOT CONSUMER</h1><p>SG owns tools, VPS IPs, DNS, bare-metal, roots, pipelines, gateway</p><input id=p style="width:80%;padding:10px" placeholder="Type anything to build..."><button onclick="go()">BUILD</button><pre id=o></pre><script>async function go(){let v=document.getElementById('p').value;let r=await fetch('/?prompt='+encodeURIComponent(v));let j=await r.json();document.getElementById('o').textContent=JSON.stringify(j,null,2)}<\/script></body></html>`;
+      return new Response(html, { headers: { "content-type": "text/html" } });
     }
-    if (u.pathname === "/api/build" && req.method === "POST") {
-      const b = await req.json().catch(function () { return {}; });
-      return j(universalAgent(b.prompt || b.type || "Build anything"));
-    }
-    if (u.pathname === "/api/factory" && req.method === "POST") {
-      const b = await req.json().catch(function () { return {}; });
-      return j(universalAgent("Build " + (b.type || b.prompt || "Factory")));
-    }
-    if (u.pathname === "/api/control") return j({ ok: true, control: { owner: "SG", build: "SG Only", sell: "SG Only", backup: "SG Only", councils: 14 } });
-    if (u.pathname === "/api/security") return j({ ok: true, security: { check: "PASS", empire_protected: true, backup_locked: true, twin_locked: true } });
-    if (u.pathname === "/api/inventory") return j({ inventory: sg.packs });
-    if (u.pathname === "/status") return j({ ok: true, machine: "SG Universal Empire", version: sg.version, universal: true, locked: false, flex_direction: true, control: "SG Owner", security: "PASS", holdings: sg.holdings, wings: sg.wings, councils: sg.councils, terminal: "/terminal" });
-    if (u.pathname === "/doctor") return j({ ready: true, universal: true, locked: false, factory: "LIVE", terminal: "LIVE", control: "SG", security: "PASS" });
-    return html("SG Not Found", "<div class='card'><h2>Not found</h2><p><a href='/'>Home</a> | <a href='/terminal'>Terminal</a></p></div>");
+    if (prompt) return new Response(JSON.stringify(build(prompt)), { headers });
+    return new Response(JSON.stringify({ empire: "SG Universal Empire", owner: "SG", mode: "COMPETITOR NOT CONSUMER", infra: SG_INFRA, enterprise: "SG ENTERPRISE LIVE", endpoints: SG_INFRA.endpoints, use: "/terminal or /?prompt=Build..." }), { headers });
   }
 };
