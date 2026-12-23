@@ -1,28 +1,41 @@
-// SG v12 LIVE - FULL WORKER
-const V="SG v12 LIVE";
-const INFRA={owner:"SG",mode:"COMPETITOR NOT CONSUMER",tools:["SG-Builder","SG-Verifier","SG-Router","SG-Supreme","SG-Council","SG-Workspace","SG-Twin","SG-Backup","SG-Cert","SG-Registry","SG-Regulatory","SG-Allocator","SG-Enforcer","SG-DNS","SG-Gateway","SG-Pipeline","SG-Monitor","SG-Resurrect"],patterns:["Sequential","Parallel Fan-Out","Generator-Verifier","Orchestrator","Router","Hierarchical","Handoff","Group Chat Council","Shared Workspace"],endpoints:["/","/terminal","/status","/doctor","/agents","/health","/gateway","/dns","/vps","/roots","/enterprise","/certify","/register","/resurrect","/factory/auto","/factory/audit","/api/finance"]};
+// SG v14 MACHINE LIVE
+const V="SG v14 MACHINE LIVE";
+class Bus{constructor(){this.subs={};this.log=[]}on(t,f){(this.subs[t]??=[]).push(f)}async emit(t,m){this.log.push({t,m,at:Date.now()});for(const f of this.subs[t]||[])await f(m)}}
+class Agent{constructor(name,fn){this.name=name;this.fn=fn;this.state={runs:0}}async run(task,ctx){this.state.runs++;const out=await this.fn(task,ctx);return{agent:this.name,runs:this.state.runs,out}}}
+const bus=new Bus();
+const agents={
+ builder:new Agent("SG-Builder",async t=>({built:t.prompt,artifact:"SG-"+Date.now()})),
+ verifier:new Agent("SG-Verifier",async t=>({pass:!!t.prompt,score:t.prompt.length>3?100:50})),
+ router:new Agent("SG-Router",async t=>({route:t.prompt.includes("dns")?"dns":t.prompt.includes("vps")?"infra":"facility"})),
+ council:new Agent("SG-Council",async t=>{let votes=0;for(let i=0;i<14;i++)votes++;return{councils:14,votes,decision:"APPROVED"}}),
+ supreme:new Agent("SG-Supreme",async(t,c)=>({collected:c,final:"EXECUTE"})),
+ teleporter:new Agent("SG-Teleporter",async t=>({teleported:true,from:t.from,to:t.to,state:t.state}))
+};
+async function teleport(from,to,state){return agents.teleporter.run({from,to,state},{})}
+async function machine(prompt){
+ const ctx={prompt,steps:[]};
+ await bus.emit("build",ctx);
+ const route=await agents.router.run(ctx,ctx);ctx.steps.push(route);
+ let built,verify,attempts=0;
+ do{attempts++;built=await agents.builder.run(ctx,ctx);verify=await agents.verifier.run(ctx,ctx)}while(!verify.out.pass&&attempts<3);
+ ctx.steps.push(built,verify);
+ const tp=await teleport("SG-Builder","SG-Council",{prompt,built:built.out});ctx.steps.push(tp);
+ const council=await agents.council.run(ctx,ctx);ctx.steps.push(council);
+ const supreme=await agents.supreme.run(ctx,ctx.steps);
+ return{version:V,machine:"LIVE",prompt,attempts,steps:ctx.steps,supreme,bus_log:bus.log};
+}
 function json(o){return new Response(JSON.stringify(o,null,2),{headers:{"content-type":"application/json","Access-Control-Allow-Origin":"*"}})}
-function certify(n,t){return{cert:"SG-CERT-"+Date.now(),name:n,type:t,issuer:"SG-Cert",status:"CERTIFIED"}}
-function register(n,t){return{reg:"SG-REG-"+Date.now(),name:n,type:t,registry:"SG-Registry",status:"REGISTERED"}}
-async function build(prompt){const route=prompt.toLowerCase().includes("dns")?"dns":prompt.toLowerCase().includes("vps")?"infra":"facility";return{version:V,understood_as:prompt,route,built:{built:prompt,verifier:"PASS",attempts:1},council:{councils:14,decision:"Councils Decide, Supreme Collects"},angles:{engineering:"PASS",architectural:"PASS",security:"PASS"},enterprise:{cert:certify(prompt,route),reg:register(prompt,"service"),approve:{status:"APPROVED",by:"SG-Regulatory"},allocate:{status:"ALLOCATED",to:"SG Empire"},enforce:{status:"ENFORCED",by:"SG-Enforcer"}},infra:INFRA}}
-export default{async fetch(req){
-const u=new URL(req.url),p=u.pathname,q=u.searchParams.get("prompt")||u.searchParams.get("q")||"";
-if(p==="/status"||p==="/health")return json({version:V,status:"ALIVE",alive:true,owner:"SG",infra:INFRA});
-if(p==="/doctor")return json({version:V,ready:true,doctor:"PASS",checks:{worker:"PASS",router:"PASS",council:"PASS"}});
-if(p==="/agents")return json({version:V,patterns:INFRA.patterns,tools:INFRA.tools});
-if(p==="/gateway")return json({version:V,gateway:"SG-GATEWAY LIVE",endpoints:INFRA.endpoints});
-if(p==="/dns")return json({version:V,dns:{root:"SG-ROOT",zones:["sg-living","sg-empire"],who_controls:"SG Only"}});
-if(p==="/vps")return json({version:V,vps:["SG-VPS-01","SG-VPS-02","SG-VPS-03"],status:"PERMANENT"});
-if(p==="/roots")return json({version:V,roots:["SG-ROOT-CA","SG-ROOT-DNS","SG-ROOT-API","SG-ROOT-GATEWAY"]});
-if(p==="/enterprise")return json({version:V,enterprise:{certify:"/certify",register:"/register",tools:INFRA.tools}});
-if(p==="/certify")return json(certify(q||"SG Facility","facility"));
-if(p==="/register")return json(register(q||"SG Service","service"));
-if(p==="/resurrect")return json({version:V,resurrect:"DONE",backup:["GitHub","KV","D1","R2"]});
-if(p==="/factory/auto")return json({version:V,factory:"PASS",built:"ALL FIRST"});
-if(p==="/factory/audit")return json({version:V,audit:"INTACT",hash:"SG-"+Date.now()});
-if(p==="/api/finance")return json({version:V,finance:"LOGGED",owner:"SG"});
-if(p==="/terminal")return new Response(`<!DOCTYPE html><html><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><h1>SG v12 LIVE - TERMINAL</h1><p>Router + Council + Verifier LIVE</p><input id=p style="width:80%;padding:10px" placeholder="Build..."><button onclick="go()">BUILD</button><pre id=o></pre><script>async function go(){let r=await fetch('/?prompt='+encodeURIComponent(document.getElementById('p').value));document.getElementById('o').textContent=JSON.stringify(await r.json(),null,2)}<\/script></body></html>`,{headers:{"content-type":"text/html"}});
-if(q)return json(await build(q));
-if(p==="/")return new Response(`<!DOCTYPE html><html><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><h1>SG LIVING - SG PROD</h1><p>SG v12 LIVE - Full Worker - GitHub Full - Councils Decide</p><p><a style="color:#0ff" href="/terminal">TERMINAL</a> | <a style="color:#0ff" href="/status">STATUS</a> | <a style="color:#0ff" href="/doctor">DOCTOR</a> | <a style="color:#0ff" href="/agents">AGENTS</a></p><p>SG-FULL<br>MASTERY BOARD<br>ENVIRONMENTS<br>LEDGER<br>DECISIONS<br>NEXT</p></body></html>`,{headers:{"content-type":"text/html"}});
-return json({version:V,error:"Not found",path:p,endpoints:INFRA.endpoints});
-}};
+export default{
+ async fetch(req,env,ctx){
+  const u=new URL(req.url),p=u.pathname,q=u.searchParams.get("prompt")||u.searchParams.get("q")||"";
+  if(p==="/status")return json({version:V,alive:true,agents:Object.keys(agents),runs:Object.fromEntries(Object.entries(agents).map(([k,a])=>[k,a.state.runs]))});
+  if(p==="/doctor")return json({version:V,ready:true,machine:await machine("doctor test")});
+  if(p==="/network")return json({version:V,nodes:Object.keys(agents),bus_topics:Object.keys(bus.subs),log:bus.log});
+  if(p==="/teleport")return json(await teleport(u.searchParams.get("from")||"SG-Router",u.searchParams.get("to")||"SG-Council",{task:q||"SG Task"}));
+  if(p==="/run"||q)return json(await machine(q||"Build SG Facility"));
+  if(p==="/terminal")return new Response(`<!DOCTYPE html><html><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><h1>SG v14 MACHINE TERMINAL</h1><input id=p style="width:80%;padding:10px" placeholder="Build..."><button onclick="go()">RUN MACHINE</button><pre id=o></pre><script>async function go(){let r=await fetch('/run?prompt='+encodeURIComponent(p.value));o.textContent=JSON.stringify(await r.json(),null,2)}<\/script></body></html>`,{headers:{"content-type":"text/html"}});
+  if(p==="/")return new Response(`<!DOCTYPE html><html><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><h1>SG LIVING - SG PROD</h1><p>SG v14 MACHINE LIVE - Agentic Network - Teleport - Councils Decide</p><p><a style="color:#0ff" href="/terminal">TERMINAL</a> | <a style="color:#0ff" href="/run?prompt=Build%20SG%20Facility">RUN</a> | <a style="color:#0ff" href="/network">NETWORK</a> | <a style="color:#0ff" href="/teleport">TELEPORT</a> | <a style="color:#0ff" href="/status">STATUS</a></p><p>SG-FULL<br>MASTERY BOARD<br>ENVIRONMENTS<br>LEDGER<br>DECISIONS<br>NEXT</p></body></html>`,{headers:{"content-type":"text/html"}});
+  return json({version:V,error:"Not found",path:p});
+ },
+ async scheduled(event,env,ctx){ctx.waitUntil(machine("cron heartbeat "+new Date().toISOString()))}
+};
