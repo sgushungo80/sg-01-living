@@ -9,5 +9,9 @@ SG_PEERS = "https://sg-02.gushungos1980.workers.dev"
 [ai]
 binding = "AI"
 
+[[services]]
+binding = "SG_PEER"
+service = "sg-02"
+
 [triggers]
 crons = ["*/5 * * * *"]
