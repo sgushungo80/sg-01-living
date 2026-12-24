@@ -2,5 +2,12 @@ name = "sg-living"
 main = "worker.js"
 compatibility_date = "2024-11-12"
 workers_dev = true
+
+[vars]
+SG_PEERS = "https://sg-02.gushungos1980.workers.dev"
+
+[ai]
+binding = "AI"
+
 [triggers]
 crons = ["*/5 * * * *"]
