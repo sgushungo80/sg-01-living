@@ -1,5 +1,5 @@
-// SG v18 AUTOMATED CUTTING EDGE - NO DATA NEEDED
-const V="SG v18 AUTOMATED LIVE";
+// SG v19 AUTOMATED CUTTING EDGE - NO DATA NEEDED
+const V="SG v19 AUTOMATED LIVE";
 const mem=new Map(),cache=new Map(),vectors=[],rate=new Map();
 async function save(env,k,v){mem.set(k,v);try{if(env&&env.SG_KV)await env.SG_KV.put(k,JSON.stringify(v))}catch(e){}}
 async function load(env,k){try{if(env&&env.SG_KV){const v=await env.SG_KV.get(k);if(v)return JSON.parse(v)}}catch(e){}return mem.get(k)}
@@ -11,7 +11,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",
 function vec(s){const v=new Array(16).fill(0);for(let i=0;i<s.length;i++)v[s.charCodeAt(i)%16]++;return v}
 function rag(q){const a=vec(q);return vectors.map(x=>({text:x.text,score:x.v.reduce((s,n,i)=>s+n*a[i],0)})).sort((x,y)=>y.score-x.score).slice(0,3)}
 async function brain(env,prompt){
- if(env&&env.AI){try{const r=await env.AI.run("@cf/meta/llama-3.1-8b-instruct",{prompt:"Build production plan for: "+prompt});return{source:"Workers AI",text:r.response||JSON.stringify(r)}}catch(e){}}
+ if(env&&env.AI){try{const r=await env.AI.run("@cf/meta/llama-3.1-8b-instruct-fast",{prompt:"Build production plan for: "+prompt});return{source:"Workers AI",text:r.response||JSON.stringify(r)}}catch(e){return{source:"SG Brain fallback no-data",error:String(e),text:`Plan: Router>Council>Builder>Perfection>Teleport>Release for ${prompt}. Sections: Overview, Architecture, Agents, Production Gate, Next.`}}}
  return{source:"SG Brain fallback no-data",text:`Plan: Router>Council>Builder>Perfection>Teleport>Release for ${prompt}. Sections: Overview, Architecture, Agents, Production Gate, Next.`};
 }
 async function githubTool(env,id,html){
@@ -24,7 +24,7 @@ const agents={
  reflector:new Agent("SG-Reflector",async t=>({reflection:"score "+t.score,improve:t.score>=100?"ship":"retry builder"})),
  guardrail:new Agent("SG-Guardrail",async t=>({safe:!/password|secret|hack/i.test(t.prompt),policy:"SG Guard v1"})),
  router:new Agent("SG-Router",async t=>({route:/dns/i.test(t.prompt)?"dns":/vps/i.test(t.prompt)?"infra":"facility"})),
- builder:new Agent("SG-Builder",async t=>{const id="SG-"+Date.now(),title=esc(t.prompt);return{id,built:t.prompt,html:`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${title}"></head><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><main><h1>${title}</h1><pre>${esc(t.brainText||"")}</pre><p>${id} SG v18</p></main></body></html>`}}),
+ builder:new Agent("SG-Builder",async t=>{const id="SG-"+Date.now(),title=esc(t.prompt);return{id,built:t.prompt,html:`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${title}"></head><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><main><h1>${title}</h1><pre>${esc(t.brainText||"")}</pre><p>${id} SG v19</p></main></body></html>`}}),
  verifier:new Agent("SG-Verifier",async t=>({pass:t.prompt.trim().length>3,score:100})),
  council:new Agent("SG-Council",async()=>({councils:14,votes:14,decision:"APPROVED"})),
  supreme:new Agent("SG-Supreme",async(t,c)=>({collected:c.length,final:"EXECUTE"})),
@@ -41,7 +41,18 @@ const agents={
  eval:new Agent("SG-Eval",async t=>({eval_score:t.score,pass:t.score>=90})),
  release:new Agent("SG-Release-Perfection",async t=>({release:"SG-REL-"+Date.now(),gate:t.score>=90?"SHIP":"HOLD",score:t.score}))
 };
-async function teleport(env,from,to,state){const peers=((env&&env.SG_PEERS)||"").split(",").filter(Boolean),external=[];for(const url of peers){try{const r=await breaker.run(()=>fetch(url.replace(/\/$/,"")+"/teleport?from="+from+"&to="+to));external.push({url,status:r.status})}catch(e){external.push({url,error:String(e)})}}return agents.teleporter.run({from,to,state,external},{})}
+async function teleport(env,from,to,state){
+ const external=[];
+ if(env&&env.SG_PEER){
+  try{
+   const r=await breaker.run(()=>env.SG_PEER.fetch("https://sg-peer/teleport?hop=1&from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to)));
+   external.push({url:"service:SG_PEER",status:r.status});
+  }catch(e){external.push({url:"service:SG_PEER",error:String(e)})}
+ }else{
+  external.push({url:"service:SG_PEER",error:"SG_PEER service binding missing in wrangler.toml"});
+ }
+ return agents.teleporter.run({from,to,state,external},{});
+}
 async function machine(env,prompt){
  const trace="SG-TRACE-"+Date.now(),ctx={prompt:prompt||"Build SG Facility",steps:[]},saga=[];
  if(cache.has(ctx.prompt))return{...cache.get(ctx.prompt),cache:"HIT",trace};
@@ -71,14 +82,8 @@ export default{
  async fetch(req,env,ctx){
   const u=new URL(req.url),p=u.pathname,q=u.searchParams.get("prompt")||u.searchParams.get("q")||"",ip=req.headers.get("cf-connecting-ip")||"local",n=(rate.get(ip)||0)+1;rate.set(ip,n);if(n>500)return json({error:"rate limit"});
   if(p.startsWith("/artifact/")){const a=await load(env,"artifact:"+p.split("/")[2]);return a?new Response(a.html,{headers:{"content-type":"text/html"}}):json({error:"run again, memory expired"})}
-  if(p==="/status")return json({version:V,alive:true,automated:true,data_needed:"none",ai:!!(env&&env.AI),github:!!(env&&env.GITHUB_TOKEN),peers:(env&&env.SG_PEERS)||"none",agents:Object.keys(agents),tools});
-  if(p==="/doctor"||p==="/run"||p==="/factory/auto"||q)return json(await machine(env,q||"Build SG Facility"));
-  if(p==="/network"||p==="/mesh"||p==="/agents")return json({version:V,protocol:"SG-ANP v4",nodes:Object.keys(agents),tools,log:bus.log});
-  if(p==="/patterns")return json({version:V,borrowed:["ReAct","Reflection","RAG","Parallel Fan-Out","Generator-Verifier","Saga","Circuit Breaker","Guardrails","Eval","Trace","Cache","Rate Limit","Mesh Teleport","Tool Registry"],sg_own:"SG-ANP v4 Automated"});
-  if(p==="/teleport")return json(await teleport(env,u.searchParams.get("from")||"SG-Router",u.searchParams.get("to")||"SG-Council",{task:q}));
-  if(p==="/terminal")return new Response(`<!DOCTYPE html><html><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><h1>SG v18 AUTOMATED TERMINAL</h1><input id=p style="width:80%;padding:10px" placeholder="Build..."><button onclick="go()">RUN AUTO</button><pre id=o></pre><script>async function go(){let r=await fetch('/run?prompt='+encodeURIComponent(p.value));o.textContent=JSON.stringify(await r.json(),null,2)}<\/script></body></html>`,{headers:{"content-type":"text/html"}});
-  if(p==="/")return new Response(`<!DOCTYPE html><html><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><h1>SG LIVING - SG PROD</h1><p>SG v18 AUTOMATED LIVE - AI Brain + GitHub Tool + Multi-Worker Teleport</p><p><a style="color:#0ff" href="/terminal">TERMINAL</a> | <a style="color:#0ff" href="/run?prompt=Build%20SG%20Facility">RUN</a> | <a style="color:#0ff" href="/status">STATUS</a> | <a style="color:#0ff" href="/patterns">PATTERNS</a></p><p>SG-FULL<br>MASTERY BOARD<br>ENVIRONMENTS<br>LEDGER<br>DECISIONS<br>NEXT</p></body></html>`,{headers:{"content-type":"text/html"}});
-  return json({version:V,error:"Not found",path:p});
- },
- async scheduled(e,env,ctx){ctx.waitUntil(machine(env,"cron automated heartbeat"))}
-};
+  if(p==="/teleport"){
+   if(u.searchParams.get("hop")==="1")return json({version:V,teleport_received:true,from:u.searchParams.get("from"),to:u.searchParams.get("to")});
+   return json(await teleport(env,u.searchParams.get("from")||"SG-Router",u.searchParams.get("to")||"SG-Council",{task:q}));
+  }
+  if(p==="/status")return json({version:V,alive:true
