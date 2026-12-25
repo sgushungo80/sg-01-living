@@ -1,0 +1,20 @@
+name = "sg-02"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+SG_PEERS = "https://sg-living.gushungos1980.workers.dev"
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "SG_KV"
+id = "08570314be574509b88524e36093ae32"
+
+[[services]]
+binding = "SG_PEER"
+service = "sg-living"
+
+[triggers]
+crons = ["*/5 * * * *"]
