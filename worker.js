@@ -86,4 +86,4 @@ export default{
    if(u.searchParams.get("hop")==="1")return json({version:V,teleport_received:true,from:u.searchParams.get("from"),to:u.searchParams.get("to")});
    return json(await teleport(env,u.searchParams.get("from")||"SG-Router",u.searchParams.get("to")||"SG-Council",{task:q}));
   }
-  if(p==="/status")return json({version:V,alive:true
+  if(p==="/status")return json({version:V,alive:true }
