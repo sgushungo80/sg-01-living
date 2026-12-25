@@ -1,5 +1,5 @@
-// SG v19 AUTOMATED CUTTING EDGE - NO DATA NEEDED
-const V="SG v19 AUTOMATED LIVE";
+// SG v20 AUTOMATED CUTTING EDGE - NO DATA NEEDED
+const V="SG v20 AUTOMATED LIVE";
 const mem=new Map(),cache=new Map(),vectors=[],rate=new Map();
 async function save(env,k,v){mem.set(k,v);try{if(env&&env.SG_KV)await env.SG_KV.put(k,JSON.stringify(v))}catch(e){}}
 async function load(env,k){try{if(env&&env.SG_KV){const v=await env.SG_KV.get(k);if(v)return JSON.parse(v)}}catch(e){}return mem.get(k)}
@@ -18,13 +18,13 @@ async function githubTool(env,id,html){
  if(!(env&&env.GITHUB_TOKEN))return{github:"QUEUED no token",path:`artifacts/${id}.html`,action:"add GITHUB_TOKEN secret to auto-commit"};
  try{const r=await fetch("https://api.github.com/repos/sgushungo80/sg-01-living/contents/artifacts/"+id+".html",{method:"PUT",headers:{Authorization:"Bearer "+env.GITHUB_TOKEN,"Content-Type":"application/json","User-Agent":"SG"},body:JSON.stringify({message:"SG artifact "+id,content:btoa(unescape(encodeURIComponent(html)))})});return{github:r.status,path:`artifacts/${id}.html`}}catch(e){return{github:"error",error:String(e)}}
 }
-const tools={brain:"SG-Brain",github:"SG-GitHub-Tool",teleport:"SG-Teleporter",rag:"SG-RAG-Memory",eval:"SG-Eval"};
+const tools={brain:"SG-Brain",github:"SG-GitHub-Tool",teleport:"SG-Teleporter",rag:"SG-RAG-Memory",eval:"SG-Eval",cron:"SG-Cron-Heartbeat"};
 const agents={
  planner:new Agent("SG-Planner-ReAct",async t=>({thought:"understand>plan>act>reflect",plan:["route","council","brain","build","perfection","github","teleport","release"]})),
  reflector:new Agent("SG-Reflector",async t=>({reflection:"score "+t.score,improve:t.score>=100?"ship":"retry builder"})),
  guardrail:new Agent("SG-Guardrail",async t=>({safe:!/password|secret|hack/i.test(t.prompt),policy:"SG Guard v1"})),
  router:new Agent("SG-Router",async t=>({route:/dns/i.test(t.prompt)?"dns":/vps/i.test(t.prompt)?"infra":"facility"})),
- builder:new Agent("SG-Builder",async t=>{const id="SG-"+Date.now(),title=esc(t.prompt);return{id,built:t.prompt,html:`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${title}"></head><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><main><h1>${title}</h1><pre>${esc(t.brainText||"")}</pre><p>${id} SG v19</p></main></body></html>`}}),
+ builder:new Agent("SG-Builder",async t=>{const id="SG-"+Date.now(),title=esc(t.prompt);return{id,built:t.prompt,html:`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><meta name="description" content="${title}"></head><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><main><h1>${title}</h1><pre>${esc(t.brainText||"")}</pre><p>${id} SG v20</p></main></body></html>`}}),
  verifier:new Agent("SG-Verifier",async t=>({pass:t.prompt.trim().length>3,score:100})),
  council:new Agent("SG-Council",async()=>({councils:14,votes:14,decision:"APPROVED"})),
  supreme:new Agent("SG-Supreme",async(t,c)=>({collected:c.length,final:"EXECUTE"})),
@@ -86,12 +86,21 @@ export default{
    if(u.searchParams.get("hop")==="1")return json({version:V,teleport_received:true,from:u.searchParams.get("from"),to:u.searchParams.get("to")});
    return json(await teleport(env,u.searchParams.get("from")||"SG-Router",u.searchParams.get("to")||"SG-Council",{task:q}));
   }
-  if(p==="/status")return json({version:V,alive:true,automated:true,data_needed:"none",bridge:"cloudflare-git-permanent",ai:!!(env&&env.AI),github:!!(env&&env.GITHUB_TOKEN),kv:!!(env&&env.SG_KV),peer_binding:!!(env&&env.SG_PEER),peers:"https://sg-02.gushungos1980.workers.dev",agents:Object.keys(agents),tools,routes:["/","/status","/machine?prompt=","/run?prompt=","/teleport","/artifact/:id"],flow:"Router>Council>Brain>Builder>Verifier>Perfection>Eval>GitHub>Teleport>Supreme>Release"});
+  if(p==="/heartbeat"){const h=await load(env,"heartbeat:last");return json({version:V,heartbeat:h||null,cron:"*/5 * * * *",note:h?"cron live":"wait up to 5 min after deploy"})}
+  if(p==="/status")return json({version:V,alive:true,automated:true,data_needed:"none",bridge:"cloudflare-git-permanent",ai:!!(env&&env.AI),github:!!(env&&env.GITHUB_TOKEN),kv:!!(env&&env.SG_KV),peer_binding:!!(env&&env.SG_PEER),cron:"*/5 * * * *",peers:"https://sg-02.gushungos1980.workers.dev",agents:Object.keys(agents),tools,routes:["/","/status","/heartbeat","/machine?prompt=","/run?prompt=","/teleport","/artifact/:id"],flow:"Cron>Heartbeat>KV>Teleport | Router>Council>Brain>Builder>Verifier>Perfection>Eval>GitHub>Teleport>Supreme>Release"});
   if(p==="/machine"||p==="/run")return json(await machine(env,q||"Build SG Facility"));
   if(p==="/"){
-   const html=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${V}</title><meta name="description" content="SG automated machine"></head><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><main><h1>${V}</h1><p>Bridge: Cloudflare Git permanent. Flow: Router&gt;Council&gt;Brain&gt;Builder&gt;Perfection&gt;Teleport&gt;Release</p><form action="/machine"><input name="prompt" value="Build SG Facility" style="width:80%;padding:12px"><button style="padding:12px">RUN MACHINE</button></form><p><a style="color:#0ff" href="/status">/status</a> | <a style="color:#0ff" href="/teleport">/teleport</a></p></main></body></html>`;
+   const html=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${V}</title><meta name="description" content="SG automated machine"></head><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><main><h1>${V}</h1><p>Bridge: Cloudflare Git permanent. Cron heartbeat every 5 min. Flow: Router&gt;Council&gt;Brain&gt;Builder&gt;Perfection&gt;Teleport&gt;Release</p><form action="/machine"><input name="prompt" value="Build SG Facility" style="width:80%;padding:12px"><button style="padding:12px">RUN MACHINE</button></form><p><a style="color:#0ff" href="/status">/status</a> | <a style="color:#0ff" href="/heartbeat">/heartbeat</a> | <a style="color:#0ff" href="/teleport">/teleport</a></p></main></body></html>`;
    return new Response(html,{headers:{"content-type":"text/html;charset=utf-8","X-Content-Type-Options":"nosniff"}});
   }
-  return json({version:V,error:"not found",path:p,routes:["/","/status","/machine?prompt=","/teleport"]});
+  return json({version:V,error:"not found",path:p,routes:["/","/status","/heartbeat","/machine?prompt=","/teleport"]});
+ },
+ async scheduled(event,env,ctx){
+  ctx.waitUntil((async()=>{
+   const beat={version:V,cron:event.cron,at:new Date().toISOString(),alive:true,ai:!!(env&&env.AI),kv:!!(env&&env.SG_KV),peer:!!(env&&env.SG_PEER)};
+   await save(env,"heartbeat:last",beat);
+   await bus.emit("cron-heartbeat");
+   await teleport(env,"SG-Cron","SG-Council",beat);
+  })());
  }
 };
