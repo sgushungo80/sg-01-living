@@ -86,5 +86,12 @@ export default{
    if(u.searchParams.get("hop")==="1")return json({version:V,teleport_received:true,from:u.searchParams.get("from"),to:u.searchParams.get("to")});
    return json(await teleport(env,u.searchParams.get("from")||"SG-Router",u.searchParams.get("to")||"SG-Council",{task:q}));
   }
-  if(p==="/status")return json({version:V,alive:true 
-   }
+  if(p==="/status")return json({version:V,alive:true,automated:true,data_needed:"none",bridge:"cloudflare-git-permanent",ai:!!(env&&env.AI),github:!!(env&&env.GITHUB_TOKEN),kv:!!(env&&env.SG_KV),peer_binding:!!(env&&env.SG_PEER),peers:"https://sg-02.gushungos1980.workers.dev",agents:Object.keys(agents),tools,routes:["/","/status","/machine?prompt=","/run?prompt=","/teleport","/artifact/:id"],flow:"Router>Council>Brain>Builder>Verifier>Perfection>Eval>GitHub>Teleport>Supreme>Release"});
+  if(p==="/machine"||p==="/run")return json(await machine(env,q||"Build SG Facility"));
+  if(p==="/"){
+   const html=`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${V}</title><meta name="description" content="SG automated machine"></head><body style="background:#000;color:#0f0;font-family:monospace;padding:20px"><main><h1>${V}</h1><p>Bridge: Cloudflare Git permanent. Flow: Router&gt;Council&gt;Brain&gt;Builder&gt;Perfection&gt;Teleport&gt;Release</p><form action="/machine"><input name="prompt" value="Build SG Facility" style="width:80%;padding:12px"><button style="padding:12px">RUN MACHINE</button></form><p><a style="color:#0ff" href="/status">/status</a> | <a style="color:#0ff" href="/teleport">/teleport</a></p></main></body></html>`;
+   return new Response(html,{headers:{"content-type":"text/html;charset=utf-8","X-Content-Type-Options":"nosniff"}});
+  }
+  return json({version:V,error:"not found",path:p,routes:["/","/status","/machine?prompt=","/teleport"]});
+ }
+};
