@@ -13,5 +13,14 @@ binding = "AI"
 binding = "SG_PEER"
 service = "sg-02"
 
+"kv_namespaces": [
+    {
+      "binding": "sg-living-kv",
+      "id": "08570314be574509b88524e36093ae32"
+    }
+
 [triggers]
 crons = ["*/5 * * * *"]
+
+  
+  
