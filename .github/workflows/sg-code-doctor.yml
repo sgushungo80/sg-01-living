@@ -1,0 +1,38 @@
+name: SG Code Doctor
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  doctor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax check worker
+        run: |
+          cp worker.js /tmp/worker.mjs
+          node --check /tmp/worker.mjs
+      - name: Config peer check
+        run: |
+          echo "sg-living config:"; grep -E '^(name|service) =' wrangler.toml
+          echo "sg-02 config:"; grep -E '^(name|service) =' wrangler.sg02.toml
+          grep -q 'service = "sg-02"' wrangler.toml
+          grep -q 'service = "sg-living"' wrangler.sg02.toml
+          grep -q 'binding = "SG_KV"' wrangler.toml
+          grep -q 'binding = "SG_KV"' wrangler.sg02.toml
+      - name: Secret scan
+        run: |
+          ! grep -RInE '(api[_-]?key|secret|token|password)[[:space:]]*=[[:space:]]*"[^"]+"' worker.js wrangler.toml wrangler.sg02.toml
+      - name: Live smoke
+        run: |
+          for base in https://sg-living.gushungos1980.workers.dev https://sg-02.gushungos1980.workers.dev; do
+            for path in /health /status /peer/ping; do
+              code=$(curl -sS -o /tmp/out.txt -w "%{http_code}" "$base$path")
+              echo "$base$path $code $(head -c 160 /tmp/out.txt)"
+              test "$code" = "200"
+            done
+          done
