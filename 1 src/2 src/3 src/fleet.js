@@ -1,0 +1,1 @@
+export const breeds=["Architect","Creator","Coder","Designer","Researcher","Doctor","Verifier","Operator","Guardian","Finance","Teacher","Strategist","Product","Commander","Counsel","Treasurer","People","Alliance","Comms","Librarian","Auditor","Ethicist","DNS","Cell"];
