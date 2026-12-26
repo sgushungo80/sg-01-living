@@ -1,0 +1,1 @@
+{"name":"sg-v21","type":"module","scripts":{"start":"node src/server.js"}}
