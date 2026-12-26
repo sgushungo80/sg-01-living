@@ -1,0 +1,1 @@
+export const executive={seats:["Strategy","Product","Architect","Creator","Coder","Research","Data","Operator","Doctor","Verifier","Guardian","Ethics","Finance","People","Alliance","Comms","Librarian","Auditor","Teacher","Commander","DNS","Cell"],law:"Evidence>claim Gate>prod Human seal high-risk"};
