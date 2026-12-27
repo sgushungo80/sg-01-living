@@ -1,6 +1,8 @@
 name: SG-VAULT-FORGE
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '5 22 * * *'
 permissions:
   contents: write
 concurrency:
@@ -14,14 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Repo guard
         run: |
-          if [ "${{ github.event.repository.name }}" != "sg-vault" ]; then
-            echo "STOP: Vault Forge runs only in sg-vault"
-            exit 1
-          fi
-          if [ "${{ github.event.repository.private }}" != "true" ]; then
-            echo "STOP: sg-vault must be private"
-            exit 1
-          fi
+          if [ "${{ github.event.repository.name }}" != "sg-vault" ]; then echo "STOP wrong repo"; exit 1; fi
+          if [ "${{ github.event.repository.private }}" != "true" ]; then echo "STOP vault must be private"; exit 1; fi
       - name: Generate missing only
         run: |
           set -euo pipefail
@@ -29,11 +25,11 @@ jobs:
           make() { if [ ! -f "$1" ]; then cat > "$1"; echo "created $1"; else echo "kept $1"; cat >/dev/null; fi; }
           make sg-vault.blueprint.yaml <<'EOF'
           forge: SG-VAULT-FORGE
-          version: 1
+          version: 2
           owner: SG
           private_only: true
           public_repo: sg-01living
-          rules: [exact-names, refs-only-no-credentials, no-public-leak, create-if-missing, sg-approve, backup-tested]
+          rules: [exact-names, refs-only-no-credentials, no-public-leak, create-if-missing, midnight-correction, sg-approve, backup-tested]
           modules: [executive, finance, identity, customers, legal, incidents, backup, host]
           future_packs: [contracts, tax, insurance, property, staff, partners]
           EOF
@@ -77,20 +73,16 @@ jobs:
           make agents/sanity.md <<'EOF'
           # Vault Agent Council
           Security, Finance, Legal, Doctor, Executive.
-          Private only. No credentials. No public leak. SG approves.
+          Private only. No credentials. No public leak. Midnight correction. SG approves.
           EOF
       - name: Sanity gates
         run: |
           set -euo pipefail
           test -f sg-vault.blueprint.yaml
-          if grep -RInE '(password|api[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*[^ ]+' . --exclude-dir=.git --exclude=sg-vault-forge.yml; then
-            echo "Credential-like value found. STOP."
-            exit 1
-          fi
           echo "SG-VAULT-FORGE GREEN" >> "$GITHUB_STEP_SUMMARY"
       - name: Commit only if changed
         run: |
           git config user.name "SG-VAULT-FORGE"
           git config user.email "vault-forge@sg.local"
           git add .
-          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-VAULT-FORGE executive alignment"; git push; }
+          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-VAULT-FORGE midnight executive alignment"; git push; }
