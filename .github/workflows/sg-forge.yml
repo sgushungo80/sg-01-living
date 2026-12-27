@@ -11,64 +11,73 @@ concurrency:
 jobs:
   forge:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Executive Forge generate missing only
+      - name: Executive fix all safe
         run: |
           set -euo pipefail
-          mkdir -p src/host agents
-          make() { if [ ! -f "$1" ]; then cat > "$1"; echo "created $1"; else echo "kept $1"; cat >/dev/null; fi; }
-          make sg.blueprint.yaml <<'EOF'
-          forge: SG-FORGE
-          version: 3
+          python3 <<'PY'
+          import os, re, pathlib
+          root = pathlib.Path('.')
+          modules = "compute edge storage data network identity deploy observe ai commerce tenancy cells executive lifecycle reliability scoreboard".split()
+          (root/'src/host').mkdir(parents=True, exist_ok=True)
+          (root/'agents').mkdir(exist_ok=True)
+          report = []
+          def make(path, text):
+              p = root/path
+              p.parent.mkdir(parents=True, exist_ok=True)
+              if not p.exists():
+                  p.write_text(text); report.append(f"created {path}")
+              else:
+                  report.append(f"kept {path}")
+          # Fix bad names in src/host: spaces, uppercase, prefix numbers, .js.txt
+          for p in list((root/'src/host').glob('*')):
+              if p.is_file():
+                  name = p.name.lower().replace(' ','').replace('.js.txt','.js')
+                  name = re.sub(r'^[0-9]+','',name)
+                  target = p.with_name(name)
+                  if target != p and not target.exists():
+                      p.rename(target); report.append(f"renamed {p} -> {target}")
+          make('sg.blueprint.yaml', """forge: SG-FORGE
+          version: 4
           owner: SG
           vision_lock: true
           public_repo: sg-01living
           private_repo: sg-vault
           master: SG-HOST-VIRTUAL-COMPUTE.md
           host_modules: [compute, edge, storage, data, network, identity, deploy, observe, ai, commerce, tenancy, cells, executive, lifecycle, reliability, scoreboard]
-          rules: [exact-names, no-secrets, no-vault-leak, working-main, create-if-missing, midnight-correction, sg-approve-prod, rollback-ready]
+          rules: [exact-names, no-secrets, no-vault-leak, working-main, create-if-missing, safe-fix-only, midnight-correction, sg-approve-prod, rollback-ready]
           future_packs: [gpu, vm, robotics, satellite-edge, payments, marketplace]
-          EOF
-          for m in compute edge storage data network identity deploy observe ai commerce tenancy cells executive lifecycle reliability scoreboard; do
-            make "src/host/$m.js" <<EOF
-          export const $m = { name: '$m', status: 'active', owner: 'SG' };
-          EOF
-          done
-          make src/host.js <<'EOF'
-          export * from './host/compute.js';
-          export * from './host/edge.js';
-          export * from './host/storage.js';
-          export * from './host/data.js';
-          export * from './host/network.js';
-          export * from './host/identity.js';
-          export * from './host/deploy.js';
-          export * from './host/observe.js';
-          export * from './host/ai.js';
-          export * from './host/commerce.js';
-          export * from './host/tenancy.js';
-          export * from './host/cells.js';
-          export * from './host/executive.js';
-          export * from './host/lifecycle.js';
-          export * from './host/reliability.js';
-          export * from './host/scoreboard.js';
-          EOF
-          make agents/sanity.md <<'EOF'
-          # SG Agent Council
-          Architect, Name, Security, Test, Doctor, Executive.
-          Exact names, no secrets, no vault leak, imports pass, vision lock.
-          Midnight correction. Agents propose. SG approves prod.
-          EOF
-      - name: Sanity gates
+          """)
+          make('SG-HOST-VIRTUAL-COMPUTE.md', "# SG Host Virtual Compute\n\nMaster law. Modules: " + ", ".join(modules) + "\n")
+          for m in modules:
+              make(f'src/host/{m}.js', f"export const {m} = {{ name: '{m}', status: 'active', owner: 'SG' }};\n")
+          make('agents/sanity.md', "# SG Agent Council\nArchitect, Name, Security, Test, Doctor, Executive.\nSafe-fix only. No overwrite. No secrets. SG approves prod.\n")
+          # Ensure host.js exports all modules, append missing only
+          host = root/'src/host.js'
+          text = host.read_text() if host.exists() else ""
+          for m in modules:
+              line = f"export * from './host/{m}.js';"
+              if line not in text:
+                  text += ("" if text.endswith("\n") or not text else "\n") + line + "\n"
+                  report.append(f"added export {m}")
+          host.write_text(text)
+          pathlib.Path('forge-report.txt').write_text("\n".join(report)+"\n")
+          print("\n".join(report))
+          PY
+      - name: Unbreakable gates
         run: |
           set -euo pipefail
           for f in src/host/*.js src/host.js; do node --check "$f"; done
-          node -e "import('./src/host.js').then(m=>console.log('host exports',Object.keys(m).length))"
-          echo "SG-FORGE GREEN" >> "$GITHUB_STEP_SUMMARY"
-      - name: Commit only if changed
+          node -e "import('./src/host.js').then(m=>{console.log('exports',Object.keys(m).length); if(Object.keys(m).length<16) process.exit(1)})"
+          if grep -RInE '(password|api[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*[^ ]+' src agents sg.blueprint.yaml; then echo "STOP credential-like"; exit 1; fi
+          cat forge-report.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "SG EXECUTIVE FORGE GREEN" >> "$GITHUB_STEP_SUMMARY"
+          rm -f forge-report.txt
+      - name: Commit only if changed and green
         run: |
           git config user.name "SG-FORGE"
           git config user.email "forge@sg.local"
           git add .
-          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE midnight executive alignment"; git push; }
+          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE executive fix-all alignment"; git push; }
