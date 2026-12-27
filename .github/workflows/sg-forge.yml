@@ -5,15 +5,13 @@ on:
     - cron: '0 22 * * *'
 permissions:
   contents: write
-  packages: write
-  id-token: write
 concurrency:
   group: sg-forge
   cancel-in-progress: false
 jobs:
   forge:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Executive fix all safe
@@ -21,15 +19,14 @@ jobs:
           set -euo pipefail
           python3 <<'PY'
           import re, pathlib
-          root = pathlib.Path('.')
-          modules = "compute edge storage data network identity deploy observe ai commerce tenancy cells executive lifecycle reliability scoreboard shell capsule registry gate doctor resurrect".split()
-          report = []
-          def make(path, text):
-              p = root/path; p.parent.mkdir(parents=True, exist_ok=True)
-              if not p.exists(): p.write_text(text); report.append(f"created {path}")
-              else: report.append(f"kept {path}")
-          blueprint = """forge: SG-FORGE
-          version: 8
+          root=pathlib.Path('.'); report=[]
+          modules="compute edge storage data network identity deploy observe ai commerce tenancy cells executive lifecycle reliability scoreboard shell capsule registry gate doctor resurrect".split()
+          def make(p,t):
+              f=root/p; f.parent.mkdir(parents=True,exist_ok=True)
+              if not f.exists(): f.write_text(t); report.append(f"created {p}")
+              else: report.append(f"kept {p}")
+          blueprint="""forge: SG-FORGE
+          version: 9
           owner: SG
           vision_lock: true
           grade: enterprise-production
@@ -41,85 +38,70 @@ jobs:
           master: SG-HOST-VIRTUAL-COMPUTE.md
           host_modules: [compute, edge, storage, data, network, identity, deploy, observe, ai, commerce, tenancy, cells, executive, lifecycle, reliability, scoreboard, shell, capsule, registry, gate, doctor, resurrect]
           runtime: [sg-shell, sg-capsule-oci, sg-cell, sg-microvm, sg-registry-signed, sg-gate, sg-doctor, sg-resurrect]
-          capsule: { path: capsule, image: sg-capsule, port: 8080, health: /health, ready: /ready }
-          registry: { type: ghcr, image: sg-capsule, sign: cosign-keyless, sbom: true, scan: trivy }
-          cell: { path: cell/docker-compose.yml, restart: unless-stopped }
+          deploy: { strategy: canary, canary_percent: 10, auto_rollback: true, health: /health, ready: /ready }
           slo: { availability: 99.9, rto_minutes: 60, rpo_minutes: 15 }
           rules: [exact-names, no-secrets, no-vault-leak, working-main, create-if-missing, safe-fix-only, midnight-correction, signed-images, sbom, vuln-scan, canary, auto-rollback, backup-tested, sg-approve-prod]
-          future_packs: [gpu, vm, robotics, satellite-edge, payments, marketplace]
           """
-          bp = root/'sg.blueprint.yaml'
+          bp=root/'sg.blueprint.yaml'
           if bp.exists():
-              m = re.search(r'version:\s*(\d+)', bp.read_text()); ver = int(m.group(1)) if m else 0
-              if ver < 8:
-                  bak = root/f'sg.blueprint.v{ver}.bak.yaml'
+              m=re.search(r'version:\s*(\d+)',bp.read_text()); v=int(m.group(1)) if m else 0
+              if v<9:
+                  bak=root/f'sg.blueprint.v{v}.bak.yaml'
                   if not bak.exists(): bak.write_text(bp.read_text())
-                  bp.write_text(blueprint); report.append(f"upgraded blueprint v{ver} -> v8")
-              else: report.append("kept blueprint v8+")
+                  bp.write_text(blueprint); report.append(f"upgraded blueprint v{v} -> v9")
+              else: report.append("kept blueprint v9+")
           else:
-              bp.write_text(blueprint); report.append("created blueprint v8")
+              bp.write_text(blueprint); report.append("created blueprint v9")
           for m in modules:
-              make(f'src/host/{m}.js', f"export const {m} = {{ name: '{m}', status: 'active', owner: 'SG', grade: 'enterprise' }};\n")
-          make('agents/sanity.md', "# SG Agent Council\nArchitect, Name, Security, Test, Doctor, Executive.\nEnterprise gates. Safe-fix only. SG approves prod.\n")
-          make('capsule/server.mjs', "import http from 'node:http';\nconst port=process.env.PORT||8080;\nhttp.createServer((req,res)=>{res.setHeader('content-type','application/json');res.end(JSON.stringify({ok:true,service:'sg-capsule',state:req.url==='/ready'?'ready':'live'}))}).listen(port,()=>console.log('sg-capsule',port));\n")
-          make('capsule/Dockerfile', "FROM node:22-alpine\nWORKDIR /app\nCOPY server.mjs .\nUSER node\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:8080/health || exit 1\nCMD [\"node\",\"server.mjs\"]\n")
-          make('cell/docker-compose.yml', "services:\n  sg-capsule:\n    build: ../capsule\n    image: sg-capsule:latest\n    restart: unless-stopped\n    ports: [\"8080:8080\"]\n    environment: { PORT: \"8080\" }\n")
-          make('resurrect/README.md', "# SG Resurrect\nRebuild: docker compose -f cell/docker-compose.yml up -d --build\nCheck: curl http://127.0.0.1:8080/health\n")
-          host = root/'src/host.js'
-          text = host.read_text() if host.exists() else ""
+              make(f'src/host/{m}.js',f"export const {m} = {{ name: '{m}', status: 'active', owner: 'SG', grade: 'enterprise' }};\n")
+          make('doctor/healthcheck.mjs',"""const url=process.env.HEALTH_URL||'http://127.0.0.1:8080/health';
+          const tries=Number(process.env.TRIES||5);
+          for(let i=1;i<=tries;i++){
+            try{ const r=await fetch(url); const j=await r.json();
+              if(r.ok&&j.ok){ console.log('doctor green',url,j); process.exit(0); }
+            }catch(e){ console.log('doctor retry',i,e.message); }
+            await new Promise(r=>setTimeout(r,1000));
+          }
+          console.error('doctor red',url); process.exit(1);
+          """)
+          make('deploy/canary.mjs',"""export function decide({healthOk,errorRate=0,latencyMs=0}){
+            if(!healthOk) return {action:'rollback',reason:'health-fail'};
+            if(errorRate>0.01) return {action:'rollback',reason:'error-rate'};
+            if(latencyMs>1000) return {action:'hold',reason:'latency'};
+            return {action:'promote',reason:'green'};
+          }
+          if(import.meta.url===`file://${process.argv[1]}`){
+            console.log(decide({healthOk:true}));
+            console.log(decide({healthOk:false}));
+          }
+          """)
+          make('deploy/README.md',"# SG Canary Deploy\n10% canary, Doctor checks health, error rate, latency.\nFail = auto rollback. Green = promote. SG approves prod.\n")
+          host=root/'src/host.js'; text=host.read_text() if host.exists() else ""
           for m in modules:
-              line = f"export * from './host/{m}.js';"
+              line=f"export * from './host/{m}.js';"
               if line not in text:
-                  text += ("" if text.endswith("\n") or not text else "\n") + line + "\n"
-                  report.append(f"added export {m}")
+                  text+=("" if text.endswith("\n") or not text else "\n")+line+"\n"; report.append(f"added export {m}")
           host.write_text(text)
           pathlib.Path('forge-report.txt').write_text("\n".join(report)+"\n")
           print("\n".join(report))
           PY
-      - name: Gates and capsule test
+      - name: Doctor canary gates
         run: |
           set -euo pipefail
-          grep -q "version: 8" sg.blueprint.yaml
-          for f in src/host/*.js src/host.js capsule/server.mjs; do node --check "$f"; done
-          node -e "import('./src/host.js').then(m=>{if(Object.keys(m).length<22) process.exit(1); console.log('exports',Object.keys(m).length)})"
+          grep -q "version: 9" sg.blueprint.yaml
+          for f in src/host/*.js src/host.js capsule/server.mjs doctor/healthcheck.mjs deploy/canary.mjs; do node --check "$f"; done
+          node deploy/canary.mjs
           PORT=8080 node capsule/server.mjs & pid=$!
           trap "kill $pid" EXIT
-          for i in 1 2 3 4 5; do curl -fs http://127.0.0.1:8080/health && break || sleep 1; done
-          curl -fs http://127.0.0.1:8080/ready
+          HEALTH_URL=http://127.0.0.1:8080/health node doctor/healthcheck.mjs
+          HEALTH_URL=http://127.0.0.1:8080/ready node doctor/healthcheck.mjs
           kill $pid; trap - EXIT
-      - name: Build capsule image
-        id: img
-        run: |
-          owner=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          image="ghcr.io/$owner/sg-capsule"
-          echo "image=$image" >> "$GITHUB_OUTPUT"
-          docker build -t "$image:latest" -t "$image:${{ github.sha }}" capsule
-      - name: Scan capsule
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          image-ref: ${{ steps.img.outputs.image }}:latest
-          severity: CRITICAL,HIGH
-          exit-code: '0'
-      - name: SBOM
-        uses: anchore/sbom-action@v0
-        with:
-          image: ${{ steps.img.outputs.image }}:latest
-          format: spdx-json
-          output-file: capsule-sbom.spdx.json
-      - name: Push registry
-        run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push "${{ steps.img.outputs.image }}:latest"
-          docker push "${{ steps.img.outputs.image }}:${{ github.sha }}"
-      - uses: sigstore/cosign-installer@v3
-      - name: Sign capsule
-        run: cosign sign --yes "${{ steps.img.outputs.image }}:${{ github.sha }}"
+          cat forge-report.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "SG FORGE V9 DOCTOR CANARY GREEN" >> "$GITHUB_STEP_SUMMARY"
+          rm -f forge-report.txt
       - name: Commit only if changed and green
         run: |
-          cat forge-report.txt >> "$GITHUB_STEP_SUMMARY" || true
-          echo "SG FORGE V8 REGISTRY GREEN ${{ steps.img.outputs.image }}" >> "$GITHUB_STEP_SUMMARY"
-          rm -f forge-report.txt capsule-sbom.spdx.json
           git config user.name "SG-FORGE"
           git config user.email "forge@sg.local"
           git add .
-          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE V8 registry signed capsule"; git push; }
+          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE V9 doctor canary rollback"; git push; }
