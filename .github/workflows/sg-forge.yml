@@ -24,21 +24,8 @@ jobs:
           (root/'src/host').mkdir(parents=True, exist_ok=True)
           (root/'agents').mkdir(exist_ok=True)
           report = []
-          def make(path, text):
-              p = root/path
-              p.parent.mkdir(parents=True, exist_ok=True)
-              if not p.exists():
-                  p.write_text(text); report.append(f"created {path}")
-              else:
-                  report.append(f"kept {path}")
-          for p in list((root/'src/host').glob('*')):
-              if p.is_file():
-                  name = re.sub(r'^[0-9]+','',p.name.lower().replace(' ','').replace('.js.txt','.js'))
-                  target = p.with_name(name)
-                  if target != p and not target.exists():
-                      p.rename(target); report.append(f"renamed {p} -> {target}")
-          make('sg.blueprint.yaml', """forge: SG-FORGE
-          version: 5
+          blueprint = """forge: SG-FORGE
+          version: 6
           owner: SG
           vision_lock: true
           grade: enterprise-production
@@ -53,7 +40,29 @@ jobs:
           slo: { availability: 99.9, rto_minutes: 60, rpo_minutes: 15 }
           rules: [exact-names, no-secrets, no-vault-leak, working-main, create-if-missing, safe-fix-only, midnight-correction, signed-images, sbom, vuln-scan, canary, auto-rollback, backup-tested, sg-approve-prod]
           future_packs: [gpu, vm, robotics, satellite-edge, payments, marketplace]
-          """)
+          """
+          bp = root/'sg.blueprint.yaml'
+          if bp.exists():
+              m = re.search(r'version:\s*(\d+)', bp.read_text())
+              ver = int(m.group(1)) if m else 0
+              if ver < 6:
+                  bak = root/f'sg.blueprint.v{ver}.bak.yaml'
+                  if not bak.exists(): bak.write_text(bp.read_text())
+                  bp.write_text(blueprint); report.append(f"upgraded blueprint v{ver} -> v6, backup kept")
+              else:
+                  report.append("kept blueprint v6+")
+          else:
+              bp.write_text(blueprint); report.append("created blueprint v6")
+          def make(path, text):
+              p = root/path; p.parent.mkdir(parents=True, exist_ok=True)
+              if not p.exists(): p.write_text(text); report.append(f"created {path}")
+              else: report.append(f"kept {path}")
+          for p in list((root/'src/host').glob('*')):
+              if p.is_file():
+                  name = re.sub(r'^[0-9]+','',p.name.lower().replace(' ','').replace('.js.txt','.js'))
+                  target = p.with_name(name)
+                  if target != p and not target.exists():
+                      p.rename(target); report.append(f"renamed {p} -> {target}")
           make('SG-HOST-VIRTUAL-COMPUTE.md', "# SG Host Virtual Compute\n\nEnterprise liquid elastic portable host.\nModules: " + ", ".join(modules) + "\n")
           for m in modules:
               make(f'src/host/{m}.js', f"export const {m} = {{ name: '{m}', status: 'active', owner: 'SG', grade: 'enterprise' }};\n")
@@ -72,15 +81,16 @@ jobs:
       - name: Enterprise unbreakable gates
         run: |
           set -euo pipefail
+          grep -q "version: 6" sg.blueprint.yaml
           for f in src/host/*.js src/host.js; do node --check "$f"; done
           node -e "import('./src/host.js').then(m=>{console.log('exports',Object.keys(m).length); if(Object.keys(m).length<22) process.exit(1)})"
           if grep -RInE '(password|api[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*[^ ]+' src agents sg.blueprint.yaml; then echo "STOP credential-like"; exit 1; fi
           cat forge-report.txt >> "$GITHUB_STEP_SUMMARY"
-          echo "SG FORGE V5 ENTERPRISE GREEN" >> "$GITHUB_STEP_SUMMARY"
+          echo "SG FORGE V6 ENTERPRISE GREEN" >> "$GITHUB_STEP_SUMMARY"
           rm -f forge-report.txt
       - name: Commit only if changed and green
         run: |
           git config user.name "SG-FORGE"
           git config user.email "forge@sg.local"
           git add .
-          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE V5 enterprise runtime alignment"; git push; }
+          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE V6 blueprint enterprise upgrade"; git push; }
