@@ -11,78 +11,73 @@ concurrency:
 jobs:
   forge:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Repo guard
         run: |
           if [ "${{ github.event.repository.name }}" != "sg-vault" ]; then echo "STOP wrong repo"; exit 1; fi
           if [ "${{ github.event.repository.private }}" != "true" ]; then echo "STOP vault must be private"; exit 1; fi
-      - name: Generate missing only
+      - name: Executive fix all safe
         run: |
           set -euo pipefail
-          mkdir -p executive finance identity customers legal incidents backup host agents
-          make() { if [ ! -f "$1" ]; then cat > "$1"; echo "created $1"; else echo "kept $1"; cat >/dev/null; fi; }
-          make sg-vault.blueprint.yaml <<'EOF'
-          forge: SG-VAULT-FORGE
-          version: 2
+          python3 <<'PY'
+          import re, pathlib
+          root = pathlib.Path('.')
+          report = []
+          files = {
+           'sg-vault.blueprint.yaml': """forge: SG-VAULT-FORGE
+          version: 3
           owner: SG
           private_only: true
           public_repo: sg-01living
-          rules: [exact-names, refs-only-no-credentials, no-public-leak, create-if-missing, midnight-correction, sg-approve, backup-tested]
+          rules: [exact-names, refs-only-no-credentials, no-public-leak, create-if-missing, safe-fix-only, midnight-correction, sg-approve, backup-tested]
           modules: [executive, finance, identity, customers, legal, incidents, backup, host]
           future_packs: [contracts, tax, insurance, property, staff, partners]
-          EOF
-          make executive/private-decisions.md <<'EOF'
-          # Private Decisions
-          Date | Decision | Reason | Owner
-          EOF
-          make finance/ledger.md <<'EOF'
-          # Ledger
-          Date | In | Out | Balance | Note
-          EOF
-          make finance/pricing-private.md <<'EOF'
-          # Private Pricing
-          Plan | Cost | Price | Margin
-          EOF
-          make identity/access-index.md <<'EOF'
-          # Access Index
-          Service | Account Ref | Owner | Recovery Ref
-          Never write passwords or keys here.
-          EOF
-          make customers/register.md <<'EOF'
-          # Customers
-          Name | Plan | Status | Renewal
-          EOF
-          make legal/ownership.md <<'EOF'
-          # Ownership
-          Asset | Owner | Proof Ref | Date
-          EOF
-          make incidents/log.md <<'EOF'
-          # Incidents
-          Date | Incident | Fix | Lesson
-          EOF
-          make backup/restore-index.md <<'EOF'
-          # Restore Index
-          System | Backup Ref | Last Tested | Result
-          EOF
-          make host/capacity-private.md <<'EOF'
-          # Private Capacity
-          Cell | Capacity | Used | Cost
-          EOF
-          make agents/sanity.md <<'EOF'
-          # Vault Agent Council
-          Security, Finance, Legal, Doctor, Executive.
-          Private only. No credentials. No public leak. Midnight correction. SG approves.
-          EOF
-      - name: Sanity gates
+          """,
+           'executive/private-decisions.md': "# Private Decisions\nDate | Decision | Reason | Owner\n",
+           'finance/ledger.md': "# Ledger\nDate | In | Out | Balance | Note\n",
+           'finance/pricing-private.md': "# Private Pricing\nPlan | Cost | Price | Margin\n",
+           'identity/access-index.md': "# Access Index\nService | Account Ref | Owner | Recovery Ref\nNever write passwords or keys here.\n",
+           'customers/register.md': "# Customers\nName | Plan | Status | Renewal\n",
+           'legal/ownership.md': "# Ownership\nAsset | Owner | Proof Ref | Date\n",
+           'incidents/log.md': "# Incidents\nDate | Incident | Fix | Lesson\n",
+           'backup/restore-index.md': "# Restore Index\nSystem | Backup Ref | Last Tested | Result\n",
+           'host/capacity-private.md': "# Private Capacity\nCell | Capacity | Used | Cost\n",
+           'agents/sanity.md': "# Vault Agent Council\nSecurity, Finance, Legal, Doctor, Executive.\nPrivate only. No credentials. Safe-fix only. SG approves.\n",
+          }
+          # Safe rename bad names in vault module folders
+          for folder in "executive finance identity customers legal incidents backup host agents".split():
+              d = root/folder
+              d.mkdir(exist_ok=True)
+              for p in list(d.glob('*')):
+                  if p.is_file():
+                      name = p.name.lower().replace(' ','-').replace('.md.txt','.md')
+                      name = re.sub(r'^[0-9]+','',name)
+                      target = p.with_name(name)
+                      if target != p and not target.exists():
+                          p.rename(target); report.append(f"renamed {p} -> {target}")
+          for path, text in files.items():
+              p = root/path
+              p.parent.mkdir(parents=True, exist_ok=True)
+              if not p.exists():
+                  p.write_text(text); report.append(f"created {path}")
+              else:
+                  report.append(f"kept {path}")
+          pathlib.Path('forge-report.txt').write_text("\n".join(report)+"\n")
+          print("\n".join(report))
+          PY
+      - name: Unbreakable gates
         run: |
           set -euo pipefail
           test -f sg-vault.blueprint.yaml
-          echo "SG-VAULT-FORGE GREEN" >> "$GITHUB_STEP_SUMMARY"
-      - name: Commit only if changed
+          if grep -RInE '(password|api[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*[^ ]+' . --exclude-dir=.git --exclude=sg-vault-forge.yml --exclude=forge-report.txt; then echo "STOP credential-like"; exit 1; fi
+          cat forge-report.txt >> "$GITHUB_STEP_SUMMARY"
+          echo "SG VAULT EXECUTIVE FORGE GREEN" >> "$GITHUB_STEP_SUMMARY"
+          rm -f forge-report.txt
+      - name: Commit only if changed and green
         run: |
           git config user.name "SG-VAULT-FORGE"
           git config user.email "vault-forge@sg.local"
           git add .
-          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-VAULT-FORGE midnight executive alignment"; git push; }
+          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-VAULT-FORGE executive fix-all alignment"; git push; }
