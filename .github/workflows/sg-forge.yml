@@ -3,30 +3,38 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: sg-forge
+  cancel-in-progress: false
 jobs:
   forge:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Generate and upgrade SG repo
+      - name: Executive Forge generate missing only
         run: |
-          mkdir -p src/host agents generator
-          cat > sg.blueprint.yaml <<'EOF'
+          set -euo pipefail
+          mkdir -p src/host agents
+          make() { if [ ! -f "$1" ]; then cat > "$1"; echo "created $1"; else echo "kept $1"; cat >/dev/null; fi; }
+          make sg.blueprint.yaml <<'EOF'
           forge: SG-FORGE
-          version: 2
+          version: 3
           owner: SG
           vision_lock: true
           public_repo: sg-01living
           private_repo: sg-vault
           master: SG-HOST-VIRTUAL-COMPUTE.md
           host_modules: [compute, edge, storage, data, network, identity, deploy, observe, ai, commerce, tenancy, cells, executive, lifecycle, reliability, scoreboard]
-          rules: [exact-names, no-secrets, no-vault-leak, working-main, sg-approve-prod, rollback-ready]
+          rules: [exact-names, no-secrets, no-vault-leak, working-main, create-if-missing, sg-approve-prod, rollback-ready]
           future_packs: [gpu, vm, robotics, satellite-edge, payments, marketplace]
           EOF
           for m in compute edge storage data network identity deploy observe ai commerce tenancy cells executive lifecycle reliability scoreboard; do
-            printf "export const %s = { name: '%s', status: 'active', owner: 'SG' };\n" "$m" "$m" > "src/host/$m.js"
+            make "src/host/$m.js" <<EOF
+          export const $m = { name: '$m', status: 'active', owner: 'SG' };
+          EOF
           done
-          cat > src/host.js <<'EOF'
+          make src/host.js <<'EOF'
           export * from './host/compute.js';
           export * from './host/edge.js';
           export * from './host/storage.js';
@@ -44,16 +52,22 @@ jobs:
           export * from './host/reliability.js';
           export * from './host/scoreboard.js';
           EOF
-          cat > agents/sanity.md <<'EOF'
+          make agents/sanity.md <<'EOF'
           # SG Agent Council
           Architect, Name, Security, Test, Doctor, Executive.
-          Check exact names, no secrets, no vault leak, imports, vision lock.
-          Agents propose PR. SG approves prod.
+          Exact names, no secrets, no vault leak, imports pass, vision lock.
+          Agents propose. SG approves prod.
           EOF
-      - name: Commit upgrade
+      - name: Sanity gates
+        run: |
+          set -euo pipefail
+          for f in src/host/*.js src/host.js; do node --check "$f"; done
+          node -e "import('./src/host.js').then(m=>console.log('host exports',Object.keys(m).length))"
+          if grep -RInE '(api[_-]?key|secret|password|token)[[:space:]]*[:=]' src agents sg.blueprint.yaml; then echo "secret-like text found"; exit 1; fi
+          echo "SG-FORGE GREEN" >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit only if changed
         run: |
           git config user.name "SG-FORGE"
           git config user.email "forge@sg.local"
           git add .
-          git diff --cached --quiet || git commit -m "SG-FORGE generate and upgrade repo"
-          git push
+          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE executive alignment"; git push; }
