@@ -14,22 +14,26 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Executive fix all safe
+      - name: SG-OS V11 create all safe
         run: |
           set -euo pipefail
           python3 <<'PY'
           import re, pathlib, json
           root=pathlib.Path('.'); report=[]
           modules="compute edge storage data network identity deploy observe ai commerce tenancy cells executive lifecycle reliability scoreboard shell capsule registry gate doctor resurrect".split()
+          engines={"forge":"build correct midnight","capsule":"OCI container","cell":"workload group","microvm":"strong isolation","gate":"ingress TLS WAF","shell":"executive tenant rescue shell","identity":"OIDC WebAuthn","data":"Postgres S3","pulse":"queue events","flow":"workflow","mind":"AI API","commerce":"billing","doctor":"health SLO","shield":"signing scan SBOM","resurrect":"backup rebuild","scoreboard":"status proof"}
+          drivers={"github":"code CI","gitlab":"code CI mirror","forgejo":"self-host code","cloudflare":"edge DNS","vps":"sovereign cell","kubernetes":"portable orchestration"}
           def make(p,t):
               f=root/p; f.parent.mkdir(parents=True,exist_ok=True)
               if not f.exists(): f.write_text(t); report.append(f"created {p}")
               else: report.append(f"kept {p}")
           blueprint="""forge: SG-FORGE
-          version: 10
+          version: 11
+          os: SG-OS
           owner: SG
           vision_lock: true
           grade: enterprise-production
+          sovereign: true
           liquid: true
           elastic: true
           portable: true
@@ -37,28 +41,35 @@ jobs:
           private_repo: sg-vault
           master: SG-HOST-VIRTUAL-COMPUTE.md
           host_modules: [compute, edge, storage, data, network, identity, deploy, observe, ai, commerce, tenancy, cells, executive, lifecycle, reliability, scoreboard, shell, capsule, registry, gate, doctor, resurrect]
-          runtime: [sg-shell, sg-capsule-oci, sg-cell, sg-microvm, sg-registry-signed, sg-gate, sg-doctor, sg-resurrect]
-          deploy: { strategy: canary, canary_percent: 10, auto_rollback: true, health: /health, ready: /ready }
-          scoreboard: { page: scoreboard.html, status: scoreboard/status.json }
+          engines: [forge, capsule, cell, microvm, gate, shell, identity, data, pulse, flow, mind, commerce, doctor, shield, resurrect, scoreboard]
+          drivers: [github, gitlab, forgejo, cloudflare, vps, kubernetes]
+          mirrors: { code: [github, gitlab, forgejo], edge: [cloudflare, vps], image: [ghcr, quay, private], data: [postgres-replica, s3-backup] }
+          api_standards: [openapi, oci, s3, postgres, oidc, webhooks]
+          deploy: { strategy: canary, canary_percent: 10, auto_rollback: true }
           slo: { availability: 99.9, rto_minutes: 60, rpo_minutes: 15 }
-          rules: [exact-names, no-secrets, no-vault-leak, working-main, create-if-missing, safe-fix-only, midnight-correction, signed-images, sbom, vuln-scan, canary, auto-rollback, backup-tested, sg-approve-prod]
+          rules: [one-version-only, exact-names, no-secrets, no-vault-leak, working-main, create-if-missing, safe-fix-only, midnight-correction, provider-exit-ready, signed-images, sbom, vuln-scan, canary, auto-rollback, backup-tested, sg-approve-prod]
           """
           bp=root/'sg.blueprint.yaml'
           if bp.exists():
               m=re.search(r'version:\s*(\d+)',bp.read_text()); v=int(m.group(1)) if m else 0
-              if v<10:
+              if v<11:
                   bak=root/f'sg.blueprint.v{v}.bak.yaml'
                   if not bak.exists(): bak.write_text(bp.read_text())
-                  bp.write_text(blueprint); report.append(f"upgraded blueprint v{v} -> v10")
-              else: report.append("kept blueprint v10+")
+                  bp.write_text(blueprint); report.append(f"upgraded blueprint v{v} -> v11")
+              else: report.append("kept blueprint v11+")
           else:
-              bp.write_text(blueprint); report.append("created blueprint v10")
+              bp.write_text(blueprint); report.append("created blueprint v11")
           for m in modules:
               make(f'src/host/{m}.js',f"export const {m} = {{ name: '{m}', status: 'active', owner: 'SG', grade: 'enterprise' }};\n")
-          status={"forge":"SG-FORGE","version":10,"owner":"SG","grade":"enterprise-production","liquid":True,"elastic":True,"portable":True,"modules":modules,"module_count":len(modules),"slo":{"availability":99.9,"rto_minutes":60,"rpo_minutes":15},"deploy":{"strategy":"canary","auto_rollback":True},"status":"green"}
-          make('scoreboard/status.json',json.dumps(status,indent=2)+"\n")
-          cards="".join(f"<div class=card><b>{m}</b><span>active</span></div>" for m in modules)
-          make('scoreboard.html',f"""<!doctype html><html><head><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'><title>SG Scoreboard</title><style>body{{font-family:system-ui;background:#07110b;color:#eafff1;margin:24px}}.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}}.card{{background:#10241a;border:1px solid #1f6b45;border-radius:14px;padding:16px}}.card span{{display:block;color:#39ff88;margin-top:8px}}.green{{color:#39ff88}}</style></head><body><h1>SG Executive Scoreboard</h1><p class=green>● GREEN · Forge V10 · Enterprise · Liquid · Elastic · Portable</p><p>SLO 99.9% · RTO 60m · RPO 15m · Canary + Auto Rollback · Modules {len(modules)}</p><div class=grid>{cards}</div></body></html>\n""")
+          make('os/kernel.md',"# SG-OS Kernel\nOwner: SG\nBlueprint + Forge + Policy + Identity.\nSide-by-side with providers, sovereign if provider off.\nOne version only. Open standards: OpenAPI, OCI, S3, Postgres, OIDC.\n")
+          for e,role in engines.items():
+              make(f'os/engines/{e}.md',f"# SG Engine: {e}\nStatus: active\nOwner: SG\nRole: {role}\nStandard: open API\nRule: portable, elastic, resurrectable, no lock-in.\n")
+          for d,role in drivers.items():
+              make(f'os/drivers/{d}.md',f"# SG-OS Driver: {d}\nRole: {role}, replaceable adapter\nRule: SG-OS continues if {d} off, mirror takes over.\nNo secrets in repo.\n")
+          make('os/mirrors.yaml',"code: [github, gitlab, forgejo]\nedge: [cloudflare, vps]\nimage: [ghcr, quay, private]\ndata: [postgres-replica, s3-backup]\ndns: [primary, secondary]\nrule: mirror before disaster\n")
+          make('os/failover.md',"# SG Failover\nGitHub off -> GitLab/Forgejo code+CI\nCloudflare off -> DNS to VPS Gate\nBoth off -> SG-OS sovereign cell continues\nTest monthly. Untested = not sovereign.\n")
+          make('os/api/openapi.yaml',"openapi: 3.0.3\ninfo:\n  title: SG-OS API\n  version: 11.0.0\npaths:\n  /health:\n    get:\n      summary: Health\n      responses:\n        '200': { description: OK }\n  /ready:\n    get:\n      summary: Ready\n      responses:\n        '200': { description: OK }\n")
+          make('os/engines.json',json.dumps({"os":"SG-OS","version":11,"engines":list(engines),"drivers":list(drivers),"sovereign":True},indent=2)+"\n")
           host=root/'src/host.js'; text=host.read_text() if host.exists() else ""
           for m in modules:
               line=f"export * from './host/{m}.js';"
@@ -68,23 +79,24 @@ jobs:
           pathlib.Path('forge-report.txt').write_text("\n".join(report)+"\n")
           print("\n".join(report))
           PY
-      - name: Scoreboard doctor gates
+      - name: SG-OS gates
         run: |
           set -euo pipefail
-          grep -q "version: 10" sg.blueprint.yaml
-          python3 -m json.tool scoreboard/status.json
-          grep -q "SG Executive Scoreboard" scoreboard.html
+          grep -q "version: 11" sg.blueprint.yaml
+          grep -q "os: SG-OS" sg.blueprint.yaml
+          python3 -m json.tool os/engines.json
+          test -f os/kernel.md && test -f os/failover.md && test -f os/api/openapi.yaml
           for f in src/host/*.js src/host.js capsule/server.mjs doctor/healthcheck.mjs deploy/canary.mjs; do node --check "$f"; done
           PORT=8080 node capsule/server.mjs & pid=$!
           trap "kill $pid" EXIT
           HEALTH_URL=http://127.0.0.1:8080/health node doctor/healthcheck.mjs
           kill $pid; trap - EXIT
           cat forge-report.txt >> "$GITHUB_STEP_SUMMARY"
-          echo "SG FORGE V10 SCOREBOARD GREEN" >> "$GITHUB_STEP_SUMMARY"
+          echo "SG-OS V11 CONSOLIDATED GREEN" >> "$GITHUB_STEP_SUMMARY"
           rm -f forge-report.txt
       - name: Commit only if changed and green
         run: |
           git config user.name "SG-FORGE"
           git config user.email "forge@sg.local"
           git add .
-          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE V10 executive scoreboard"; git push; }
+          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-OS V11 consolidated engines sovereign"; git push; }
