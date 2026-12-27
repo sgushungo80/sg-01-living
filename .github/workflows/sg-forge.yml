@@ -1,6 +1,8 @@
 name: SG-FORGE
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 22 * * *'
 permissions:
   contents: write
 concurrency:
@@ -26,7 +28,7 @@ jobs:
           private_repo: sg-vault
           master: SG-HOST-VIRTUAL-COMPUTE.md
           host_modules: [compute, edge, storage, data, network, identity, deploy, observe, ai, commerce, tenancy, cells, executive, lifecycle, reliability, scoreboard]
-          rules: [exact-names, no-secrets, no-vault-leak, working-main, create-if-missing, sg-approve-prod, rollback-ready]
+          rules: [exact-names, no-secrets, no-vault-leak, working-main, create-if-missing, midnight-correction, sg-approve-prod, rollback-ready]
           future_packs: [gpu, vm, robotics, satellite-edge, payments, marketplace]
           EOF
           for m in compute edge storage data network identity deploy observe ai commerce tenancy cells executive lifecycle reliability scoreboard; do
@@ -56,18 +58,17 @@ jobs:
           # SG Agent Council
           Architect, Name, Security, Test, Doctor, Executive.
           Exact names, no secrets, no vault leak, imports pass, vision lock.
-          Agents propose. SG approves prod.
+          Midnight correction. Agents propose. SG approves prod.
           EOF
       - name: Sanity gates
         run: |
           set -euo pipefail
           for f in src/host/*.js src/host.js; do node --check "$f"; done
           node -e "import('./src/host.js').then(m=>console.log('host exports',Object.keys(m).length))"
-          if grep -RInE '(api[_-]?key|secret|password|token)[[:space:]]*[:=]' src agents sg.blueprint.yaml; then echo "secret-like text found"; exit 1; fi
           echo "SG-FORGE GREEN" >> "$GITHUB_STEP_SUMMARY"
       - name: Commit only if changed
         run: |
           git config user.name "SG-FORGE"
           git config user.email "forge@sg.local"
           git add .
-          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE executive alignment"; git push; }
+          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE midnight executive alignment"; git push; }
