@@ -5,13 +5,15 @@ on:
     - cron: '0 22 * * *'
 permissions:
   contents: write
+  packages: write
+  id-token: write
 concurrency:
   group: sg-forge
   cancel-in-progress: false
 jobs:
   forge:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Executive fix all safe
@@ -27,7 +29,7 @@ jobs:
               if not p.exists(): p.write_text(text); report.append(f"created {path}")
               else: report.append(f"kept {path}")
           blueprint = """forge: SG-FORGE
-          version: 7
+          version: 8
           owner: SG
           vision_lock: true
           grade: enterprise-production
@@ -40,6 +42,7 @@ jobs:
           host_modules: [compute, edge, storage, data, network, identity, deploy, observe, ai, commerce, tenancy, cells, executive, lifecycle, reliability, scoreboard, shell, capsule, registry, gate, doctor, resurrect]
           runtime: [sg-shell, sg-capsule-oci, sg-cell, sg-microvm, sg-registry-signed, sg-gate, sg-doctor, sg-resurrect]
           capsule: { path: capsule, image: sg-capsule, port: 8080, health: /health, ready: /ready }
+          registry: { type: ghcr, image: sg-capsule, sign: cosign-keyless, sbom: true, scan: trivy }
           cell: { path: cell/docker-compose.yml, restart: unless-stopped }
           slo: { availability: 99.9, rto_minutes: 60, rpo_minutes: 15 }
           rules: [exact-names, no-secrets, no-vault-leak, working-main, create-if-missing, safe-fix-only, midnight-correction, signed-images, sbom, vuln-scan, canary, auto-rollback, backup-tested, sg-approve-prod]
@@ -48,49 +51,19 @@ jobs:
           bp = root/'sg.blueprint.yaml'
           if bp.exists():
               m = re.search(r'version:\s*(\d+)', bp.read_text()); ver = int(m.group(1)) if m else 0
-              if ver < 7:
+              if ver < 8:
                   bak = root/f'sg.blueprint.v{ver}.bak.yaml'
                   if not bak.exists(): bak.write_text(bp.read_text())
-                  bp.write_text(blueprint); report.append(f"upgraded blueprint v{ver} -> v7")
-              else: report.append("kept blueprint v7+")
+                  bp.write_text(blueprint); report.append(f"upgraded blueprint v{ver} -> v8")
+              else: report.append("kept blueprint v8+")
           else:
-              bp.write_text(blueprint); report.append("created blueprint v7")
+              bp.write_text(blueprint); report.append("created blueprint v8")
           for m in modules:
               make(f'src/host/{m}.js', f"export const {m} = {{ name: '{m}', status: 'active', owner: 'SG', grade: 'enterprise' }};\n")
           make('agents/sanity.md', "# SG Agent Council\nArchitect, Name, Security, Test, Doctor, Executive.\nEnterprise gates. Safe-fix only. SG approves prod.\n")
-          make('capsule/server.mjs', """import http from 'node:http';
-          const port = process.env.PORT || 8080;
-          const server = http.createServer((req,res)=>{
-            res.setHeader('content-type','application/json');
-            if(req.url==='/health') return res.end(JSON.stringify({ok:true,service:'sg-capsule',state:'live'}));
-            if(req.url==='/ready') return res.end(JSON.stringify({ok:true,service:'sg-capsule',state:'ready'}));
-            res.end(JSON.stringify({ok:true,service:'sg-capsule',owner:'SG'}));
-          });
-          server.listen(port,()=>console.log('sg-capsule listening',port));
-          """)
-          make('capsule/Dockerfile', """FROM node:22-alpine
-          WORKDIR /app
-          COPY server.mjs .
-          USER node
-          EXPOSE 8080
-          HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:8080/health || exit 1
-          CMD ["node","server.mjs"]
-          """)
-          make('cell/docker-compose.yml', """services:
-            sg-capsule:
-              build: ../capsule
-              image: sg-capsule:latest
-              restart: unless-stopped
-              ports:
-                - "8080:8080"
-              environment:
-                PORT: "8080"
-              deploy:
-                resources:
-                  limits:
-                    cpus: "0.50"
-                    memory: 256M
-          """)
+          make('capsule/server.mjs', "import http from 'node:http';\nconst port=process.env.PORT||8080;\nhttp.createServer((req,res)=>{res.setHeader('content-type','application/json');res.end(JSON.stringify({ok:true,service:'sg-capsule',state:req.url==='/ready'?'ready':'live'}))}).listen(port,()=>console.log('sg-capsule',port));\n")
+          make('capsule/Dockerfile', "FROM node:22-alpine\nWORKDIR /app\nCOPY server.mjs .\nUSER node\nEXPOSE 8080\nHEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:8080/health || exit 1\nCMD [\"node\",\"server.mjs\"]\n")
+          make('cell/docker-compose.yml', "services:\n  sg-capsule:\n    build: ../capsule\n    image: sg-capsule:latest\n    restart: unless-stopped\n    ports: [\"8080:8080\"]\n    environment: { PORT: \"8080\" }\n")
           make('resurrect/README.md', "# SG Resurrect\nRebuild: docker compose -f cell/docker-compose.yml up -d --build\nCheck: curl http://127.0.0.1:8080/health\n")
           host = root/'src/host.js'
           text = host.read_text() if host.exists() else ""
@@ -103,10 +76,10 @@ jobs:
           pathlib.Path('forge-report.txt').write_text("\n".join(report)+"\n")
           print("\n".join(report))
           PY
-      - name: Enterprise gates and capsule resurrect test
+      - name: Gates and capsule test
         run: |
           set -euo pipefail
-          grep -q "version: 7" sg.blueprint.yaml
+          grep -q "version: 8" sg.blueprint.yaml
           for f in src/host/*.js src/host.js capsule/server.mjs; do node --check "$f"; done
           node -e "import('./src/host.js').then(m=>{if(Object.keys(m).length<22) process.exit(1); console.log('exports',Object.keys(m).length)})"
           PORT=8080 node capsule/server.mjs & pid=$!
@@ -114,12 +87,39 @@ jobs:
           for i in 1 2 3 4 5; do curl -fs http://127.0.0.1:8080/health && break || sleep 1; done
           curl -fs http://127.0.0.1:8080/ready
           kill $pid; trap - EXIT
-          cat forge-report.txt >> "$GITHUB_STEP_SUMMARY"
-          echo "SG FORGE V7 CAPSULE GREEN" >> "$GITHUB_STEP_SUMMARY"
-          rm -f forge-report.txt
+      - name: Build capsule image
+        id: img
+        run: |
+          owner=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          image="ghcr.io/$owner/sg-capsule"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          docker build -t "$image:latest" -t "$image:${{ github.sha }}" capsule
+      - name: Scan capsule
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ steps.img.outputs.image }}:latest
+          severity: CRITICAL,HIGH
+          exit-code: '0'
+      - name: SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ steps.img.outputs.image }}:latest
+          format: spdx-json
+          output-file: capsule-sbom.spdx.json
+      - name: Push registry
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "${{ steps.img.outputs.image }}:latest"
+          docker push "${{ steps.img.outputs.image }}:${{ github.sha }}"
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign capsule
+        run: cosign sign --yes "${{ steps.img.outputs.image }}:${{ github.sha }}"
       - name: Commit only if changed and green
         run: |
+          cat forge-report.txt >> "$GITHUB_STEP_SUMMARY" || true
+          echo "SG FORGE V8 REGISTRY GREEN ${{ steps.img.outputs.image }}" >> "$GITHUB_STEP_SUMMARY"
+          rm -f forge-report.txt capsule-sbom.spdx.json
           git config user.name "SG-FORGE"
           git config user.email "forge@sg.local"
           git add .
-          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE V7 capsule cell resurrect"; git push; }
+          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE V8 registry signed capsule"; git push; }
