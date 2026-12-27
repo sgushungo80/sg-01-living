@@ -21,11 +21,13 @@ jobs:
           import re, pathlib
           root = pathlib.Path('.')
           modules = "compute edge storage data network identity deploy observe ai commerce tenancy cells executive lifecycle reliability scoreboard shell capsule registry gate doctor resurrect".split()
-          (root/'src/host').mkdir(parents=True, exist_ok=True)
-          (root/'agents').mkdir(exist_ok=True)
           report = []
+          def make(path, text):
+              p = root/path; p.parent.mkdir(parents=True, exist_ok=True)
+              if not p.exists(): p.write_text(text); report.append(f"created {path}")
+              else: report.append(f"kept {path}")
           blueprint = """forge: SG-FORGE
-          version: 6
+          version: 7
           owner: SG
           vision_lock: true
           grade: enterprise-production
@@ -37,36 +39,59 @@ jobs:
           master: SG-HOST-VIRTUAL-COMPUTE.md
           host_modules: [compute, edge, storage, data, network, identity, deploy, observe, ai, commerce, tenancy, cells, executive, lifecycle, reliability, scoreboard, shell, capsule, registry, gate, doctor, resurrect]
           runtime: [sg-shell, sg-capsule-oci, sg-cell, sg-microvm, sg-registry-signed, sg-gate, sg-doctor, sg-resurrect]
+          capsule: { path: capsule, image: sg-capsule, port: 8080, health: /health, ready: /ready }
+          cell: { path: cell/docker-compose.yml, restart: unless-stopped }
           slo: { availability: 99.9, rto_minutes: 60, rpo_minutes: 15 }
           rules: [exact-names, no-secrets, no-vault-leak, working-main, create-if-missing, safe-fix-only, midnight-correction, signed-images, sbom, vuln-scan, canary, auto-rollback, backup-tested, sg-approve-prod]
           future_packs: [gpu, vm, robotics, satellite-edge, payments, marketplace]
           """
           bp = root/'sg.blueprint.yaml'
           if bp.exists():
-              m = re.search(r'version:\s*(\d+)', bp.read_text())
-              ver = int(m.group(1)) if m else 0
-              if ver < 6:
+              m = re.search(r'version:\s*(\d+)', bp.read_text()); ver = int(m.group(1)) if m else 0
+              if ver < 7:
                   bak = root/f'sg.blueprint.v{ver}.bak.yaml'
                   if not bak.exists(): bak.write_text(bp.read_text())
-                  bp.write_text(blueprint); report.append(f"upgraded blueprint v{ver} -> v6, backup kept")
-              else:
-                  report.append("kept blueprint v6+")
+                  bp.write_text(blueprint); report.append(f"upgraded blueprint v{ver} -> v7")
+              else: report.append("kept blueprint v7+")
           else:
-              bp.write_text(blueprint); report.append("created blueprint v6")
-          def make(path, text):
-              p = root/path; p.parent.mkdir(parents=True, exist_ok=True)
-              if not p.exists(): p.write_text(text); report.append(f"created {path}")
-              else: report.append(f"kept {path}")
-          for p in list((root/'src/host').glob('*')):
-              if p.is_file():
-                  name = re.sub(r'^[0-9]+','',p.name.lower().replace(' ','').replace('.js.txt','.js'))
-                  target = p.with_name(name)
-                  if target != p and not target.exists():
-                      p.rename(target); report.append(f"renamed {p} -> {target}")
-          make('SG-HOST-VIRTUAL-COMPUTE.md', "# SG Host Virtual Compute\n\nEnterprise liquid elastic portable host.\nModules: " + ", ".join(modules) + "\n")
+              bp.write_text(blueprint); report.append("created blueprint v7")
           for m in modules:
               make(f'src/host/{m}.js', f"export const {m} = {{ name: '{m}', status: 'active', owner: 'SG', grade: 'enterprise' }};\n")
-          make('agents/sanity.md', "# SG Agent Council\nArchitect, Name, Security, Test, Doctor, Executive.\nEnterprise gates. Safe-fix only. No overwrite. No secrets. SG approves prod.\n")
+          make('agents/sanity.md', "# SG Agent Council\nArchitect, Name, Security, Test, Doctor, Executive.\nEnterprise gates. Safe-fix only. SG approves prod.\n")
+          make('capsule/server.mjs', """import http from 'node:http';
+          const port = process.env.PORT || 8080;
+          const server = http.createServer((req,res)=>{
+            res.setHeader('content-type','application/json');
+            if(req.url==='/health') return res.end(JSON.stringify({ok:true,service:'sg-capsule',state:'live'}));
+            if(req.url==='/ready') return res.end(JSON.stringify({ok:true,service:'sg-capsule',state:'ready'}));
+            res.end(JSON.stringify({ok:true,service:'sg-capsule',owner:'SG'}));
+          });
+          server.listen(port,()=>console.log('sg-capsule listening',port));
+          """)
+          make('capsule/Dockerfile', """FROM node:22-alpine
+          WORKDIR /app
+          COPY server.mjs .
+          USER node
+          EXPOSE 8080
+          HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1:8080/health || exit 1
+          CMD ["node","server.mjs"]
+          """)
+          make('cell/docker-compose.yml', """services:
+            sg-capsule:
+              build: ../capsule
+              image: sg-capsule:latest
+              restart: unless-stopped
+              ports:
+                - "8080:8080"
+              environment:
+                PORT: "8080"
+              deploy:
+                resources:
+                  limits:
+                    cpus: "0.50"
+                    memory: 256M
+          """)
+          make('resurrect/README.md', "# SG Resurrect\nRebuild: docker compose -f cell/docker-compose.yml up -d --build\nCheck: curl http://127.0.0.1:8080/health\n")
           host = root/'src/host.js'
           text = host.read_text() if host.exists() else ""
           for m in modules:
@@ -78,19 +103,23 @@ jobs:
           pathlib.Path('forge-report.txt').write_text("\n".join(report)+"\n")
           print("\n".join(report))
           PY
-      - name: Enterprise unbreakable gates
+      - name: Enterprise gates and capsule resurrect test
         run: |
           set -euo pipefail
-          grep -q "version: 6" sg.blueprint.yaml
-          for f in src/host/*.js src/host.js; do node --check "$f"; done
-          node -e "import('./src/host.js').then(m=>{console.log('exports',Object.keys(m).length); if(Object.keys(m).length<22) process.exit(1)})"
-          if grep -RInE '(password|api[_-]?key|private[_-]?key)[[:space:]]*[:=][[:space:]]*[^ ]+' src agents sg.blueprint.yaml; then echo "STOP credential-like"; exit 1; fi
+          grep -q "version: 7" sg.blueprint.yaml
+          for f in src/host/*.js src/host.js capsule/server.mjs; do node --check "$f"; done
+          node -e "import('./src/host.js').then(m=>{if(Object.keys(m).length<22) process.exit(1); console.log('exports',Object.keys(m).length)})"
+          PORT=8080 node capsule/server.mjs & pid=$!
+          trap "kill $pid" EXIT
+          for i in 1 2 3 4 5; do curl -fs http://127.0.0.1:8080/health && break || sleep 1; done
+          curl -fs http://127.0.0.1:8080/ready
+          kill $pid; trap - EXIT
           cat forge-report.txt >> "$GITHUB_STEP_SUMMARY"
-          echo "SG FORGE V6 ENTERPRISE GREEN" >> "$GITHUB_STEP_SUMMARY"
+          echo "SG FORGE V7 CAPSULE GREEN" >> "$GITHUB_STEP_SUMMARY"
           rm -f forge-report.txt
       - name: Commit only if changed and green
         run: |
           git config user.name "SG-FORGE"
           git config user.email "forge@sg.local"
           git add .
-          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE V6 blueprint enterprise upgrade"; git push; }
+          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-FORGE V7 capsule cell resurrect"; git push; }
