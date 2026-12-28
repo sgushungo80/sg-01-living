@@ -7,17 +7,40 @@
     "C": "pending",
     "D": "red"
   },
-  "commit": "6984deb6f0cafb4bdb9e769125fd2fd1b528ce87",
-  "ts": "2026-12-28T15:47:02Z",
+  "commit": "31cc14044b281e253ac259bf6057b3ee66362084",
+  "ts": "2026-12-28T16:05:45Z",
   "virtual_machines": {
     "vm-capsule": {
+      "desired": "running",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true,
       "actual": "registered"
     },
     "vm-resurrect": {
+      "desired": "running",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true,
       "actual": "living"
     },
     "vm-data": {
+      "desired": "running",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true,
       "actual": "living"
+    },
+    "vm-templates": {
+      "desired": "running",
+      "actual": "registered",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true
     }
   },
   "mirror": {
