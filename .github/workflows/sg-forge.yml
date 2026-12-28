@@ -16,50 +16,51 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: SG-OS executive forge VM alongside
+      - name: SG-OS executive forge V3 achievement engine
         run: |
           set -euo pipefail
           python3 <<'PY'
-          import pathlib, json, re
+          import pathlib, json
           root=pathlib.Path('.'); report=[]
           modules="compute edge storage data network identity deploy observe ai commerce tenancy cells executive lifecycle reliability scoreboard shell capsule registry gate doctor resurrect".split()
-          engines={"forge":"build correct midnight","capsule":"OCI container","cell":"workload group","microvm":"strong isolation","gate":"ingress TLS WAF zero-trust","shell":"executive control","identity":"OIDC WebAuthn","data":"Postgres S3 KV","pulse":"queue events DORA","flow":"workflow","mind":"AI API","commerce":"billing","doctor":"health SLO SRE external","shield":"signing scan SBOM","resurrect":"backup rebuild DR","scoreboard":"status proof"}
-          drivers={"github":"code CI","gitlab":"mirror non-blocking","forgejo":"self-host code","cloudflare":"edge DNS","vps":"sovereign cell","kubernetes":"portable orchestration"}
-          vms={"vm-data":"data/v1 KV-Postgres-S3 backup-restore","vm-identity":"identity/v1 OIDC tenant-isolation","vm-gate":"gate/v1 TLS-WAF-rate-breaker","vm-observe":"observe/v1 logs-metrics-traces SLO-DORA","vm-shield":"shield/v1 SBOM-scan-sign","vm-resurrect":"resurrect/v1 peer-mirror-capsule takeover","vm-shell":"shell/v1 executive-control","vm-commerce":"commerce/v1 billing-quotas","vm-capsule":"capsule/v1 OCI-microVM anywhere","vm-cell":"cell/v1 edge-VPS-Kubernetes liquid","vm-mind":"mind/v1 AI fallback-brain","vm-pulse":"pulse/v1 queue-cron backpressure"}
+          engines={"forge":"reconcile desired vs actual","capsule":"OCI anywhere","cell":"blast radius peer","microvm":"strong isolation","gate":"zero trust breaker","shell":"executive catalog control","identity":"OIDC tenant","data":"backup restore","pulse":"queue backpressure DORA","flow":"workflow","mind":"AI fallback","commerce":"billing quotas","doctor":"external SLO proof","shield":"SBOM scan sign","resurrect":"drill takeover","scoreboard":"truth numbers"}
+          drivers={"github":"code CI","gitlab":"mirror","forgejo":"self-host","cloudflare":"edge","vps":"sovereign","kubernetes":"portable"}
+          vms={"vm-data":"data/v1","vm-identity":"identity/v1","vm-gate":"gate/v1","vm-observe":"observe/v1","vm-shield":"shield/v1","vm-resurrect":"resurrect/v1","vm-shell":"shell/v1","vm-commerce":"commerce/v1","vm-capsule":"capsule/v1","vm-cell":"cell/v1","vm-mind":"mind/v1","vm-pulse":"pulse/v1"}
+          lanes={"A-runtime":["vm-pulse KV write-only-changed cache queue","vm-gate circuit breaker"],"B-proof":["vm-observe SLO DORA VM actual","sg-doctor external proof"],"C-sovereign":["vm-capsule OCI build push","vm-resurrect peer drill","vm-data backup restore"],"D-enterprise":["vm-shield SBOM scan sign","vm-shell executive catalog","vm-commerce quotas"]}
+          gaps={"kv":"vm-pulse","scoreboard":"vm-observe","capsule-oci":"vm-capsule","resurrect-test":"vm-resurrect","shield":"vm-shield","shell":"vm-shell","data-backup":"vm-data","expansion":"vm-cell"}
           def make(p,t):
               f=root/p; f.parent.mkdir(parents=True,exist_ok=True)
-              if not f.exists(): f.write_text(t); report.append(f"created {p}")
-              else: report.append(f"kept {p}")
+              if not f.exists(): f.write_text(t); report.append("created "+p)
+              else: report.append("kept "+p)
           def managed(p,t):
               f=root/p; f.parent.mkdir(parents=True,exist_ok=True)
-              old=f.read_text() if f.exists() else ""
-              if old!=t: f.write_text(t); report.append(f"aligned {p}")
-              else: report.append(f"kept {p} aligned")
-          blueprint_lines=["runtime: SG v20 AUTOMATED LIVE","runtime_version: 20","runtime_file: worker.js","edge_cells: [sg-living, sg-02]","routes: [/, /status, /scoreboard, /health, /ready, /heartbeat, /machine, /run, /teleport, /artifact/:id]","planes: { inside: [cloudflare-worker, kv, ai, github], alongside: [sg-forge, sg-doctor, sg-scoreboard, sg-peer, gitlab-mirror, capsule], sovereign: [sg-os, vm-templates, executive-shell, identity, data-backup] }","virtual_machines: [vm-data, vm-identity, vm-gate, vm-observe, vm-shield, vm-resurrect, vm-shell, vm-commerce, vm-capsule, vm-cell, vm-mind, vm-pulse]","vm_rule: files-are-templates vms-are-living proof-measured-live","alongside_rule: inside-can-die alongside-detects sovereign-resurrects"]
+              if not f.exists() or f.read_text()!=t: f.write_text(t); report.append("aligned "+p)
+              else: report.append("kept aligned "+p)
+          lines=["runtime: SG v20 AUTOMATED LIVE","runtime_version: 20","runtime_file: worker.js","edge_cells: [sg-living, sg-02]","routes: [/, /status, /scoreboard, /health, /ready, /heartbeat, /machine, /run, /teleport, /artifact/:id]","planes: { inside: [cloudflare-worker, kv, ai, github], alongside: [sg-forge, sg-doctor, sg-scoreboard, sg-peer, gitlab-mirror, capsule], sovereign: [sg-os, vm-templates, executive-shell, identity, data-backup] }","virtual_machines: [vm-data, vm-identity, vm-gate, vm-observe, vm-shield, vm-resurrect, vm-shell, vm-commerce, vm-capsule, vm-cell, vm-mind, vm-pulse]","achievement_engine: Gap-BorrowPattern-Template-VM-DoctorProof-Scoreboard","lanes: [A-runtime, B-proof, C-sovereign, D-enterprise]","gap_rule: no-gap-closed-by-file vm-living-doctor-proof-scoreboard-number","alongside_rule: inside-can-die alongside-detects sovereign-resurrects"]
           bp=root/'sg.blueprint.yaml'
           if not bp.exists():
-              bp.write_text("forge: SG-FORGE\nversion: 11\nos: SG-OS\nowner: SG\nvision_lock: true\nmethod: Blueprint-Forge-Gate-Capsule-Cell-Scoreboard-Resurrect\nsovereign: true\nliquid: true\nelastic: true\nportable: true\npublic_repo: sg-01-living\nrules: [exact-names, no-secrets, create-if-missing, safe-fix-only, mirror-non-blocking, sg-approve-prod]\n"+"\n".join(blueprint_lines)+"\n"); report.append("created blueprint VM alongside")
+              bp.write_text("forge: SG-FORGE\nversion: 11\nos: SG-OS\nowner: SG\nvision_lock: true\nmethod: Blueprint-Forge-Gate-Capsule-Cell-Scoreboard-Resurrect\nsovereign: true\nliquid: true\nelastic: true\nportable: true\npublic_repo: sg-01-living\nrules: [exact-names, no-secrets, create-if-missing, safe-fix-only, mirror-non-blocking, sg-approve-prod]\n"+"\n".join(lines)+"\n"); report.append("created blueprint V3")
           else:
-              text=bp.read_text(); add=[l for l in blueprint_lines if l.split(':')[0]+':' not in text]
-              if add: bp.write_text(text.rstrip()+"\n"+"\n".join(add)+"\n"); report.append("aligned blueprint VM alongside: "+str(len(add)))
-              else: report.append("kept blueprint VM alongside aligned")
+              text=bp.read_text(); add=[l for l in lines if l.split(':')[0]+':' not in text]
+              if add: bp.write_text(text.rstrip()+"\n"+"\n".join(add)+"\n"); report.append(f"aligned blueprint V3 {len(add)}")
+              else: report.append("kept blueprint V3 aligned")
           for m in modules: make(f'src/host/{m}.js',f"export const {m} = {{ name: '{m}', status: 'active', owner: 'SG', grade: 'enterprise' }};\n")
-          template="# SG EXECUTIVE TEMPLATE V2\nOwner: SG\nVision: Own cloud, liquid elastic virtual machines, edge + sovereign.\nMethod: Blueprint-Forge-Gate-Capsule-Cell-Scoreboard-Resurrect\nRule: Files are templates. VMs are living system. Provider fails = reroute.\n\n## Planes Alongside Not Inside\ninside_borrowed: Cloudflare Worker v20, KV, AI, GitHub\nalongside_sg: SG-FORGE, SG-Doctor, SG-Scoreboard, peer sg-02, GitLab mirror, Capsule\nsovereign_own: SG-OS, VM templates, Executive Shell, Identity, Data backup, Rules\nRule: Inside can die. Alongside detects. Sovereign resurrects elsewhere.\n\n## Territory\nrepo sg-01-living, SG-OS V11, Runtime SG v20 worker.js, cells sg-living + sg-02\ncron heartbeat */5, forge 22:00 UTC\nroutes /, /status, /scoreboard, /health, /ready, /heartbeat, /machine, /run, /teleport, /artifact/:id\n\n## Virtual Machines Apply Templates\n"+"\n".join([f"- {k}: {v}" for k,v in vms.items()])+"\nVM contract: vm, template, cell, driver, desired, actual, health, state, scale, liquid, proof measured live\n\n## Borrowed Patterns -> SG Own\nSRE->Doctor, GitOps->Forge, Platform->Shell, Well-Architected->Scoreboard, DORA->Pulse, ZeroTrust->Gate+Identity, Cell->Cells, Strangler->Liquid, Sidecar->Alongside Doctor, Bulkhead->VM isolation, CircuitBreaker->Gate, Backpressure->Pulse, Canary->Deploy, Immutable->Capsule, SupplyChain->Shield, ChaosDR->Resurrect, EventSourcing->Ledger, CQRS->Scoreboard read model\n\n## Next Queue\n1 VM registry + alongside - Forge\n2 External Doctor proof - Forge\n3 KV protection write only if changed\n4 Scoreboard SLO DORA VM fields\n5 Capsule OCI build GHCR\n6 Resurrect peer takeover test\n7 Shield SBOM scan gate\n8 Shell executive\n9 Data backup export\n10 Expand territory same template\n\n## Enterprise Gate\nVMs alongside+inside, measured, failover tested, restore tested, rollback tested, provider exit tested, SG approves prod.\n"
+          template="# SG EXECUTIVE TEMPLATE V3\nOwner SG. Own cloud liquid elastic VMs edge+sovereign.\nMethod Blueprint-Forge-Gate-Capsule-Cell-Scoreboard-Resurrect\nRule files templates, VMs living, alongside not inside.\n\n## Achievement Engine\nGap -> Borrow Pattern -> SG Template -> VM Instance -> Doctor Proof -> Scoreboard -> Next Gap\nBorrow: ToyotaKata/OODA->SG Loop, GoldenPath->Golden VM, TerraformModules->VM Factory, Backstage->Registry, OPA->Gate, ArgoCD->Forge Reconcile, Chaos->Resurrect Drill, DORA/SLO->Scoreboard Truth\nNo gap closed by file. Closed by VM living + Doctor proof + Scoreboard number.\n\n## Planes\ninside Cloudflare v20 KV AI GitHub\nalongside Forge Doctor Scoreboard peer sg-02 GitLab mirror Capsule\nsovereign SG-OS VM templates Shell Identity Data Rules\nInside dies, alongside detects, sovereign resurrects.\n\n## 4 Lanes Parallel\n"+"\n".join([f"- {k}: {', '.join(v)}" for k,v in lanes.items()])+"\n\n## Gap Map\n"+"\n".join([f"- {k} -> {v} template" for k,v in gaps.items()])+"\n\n## VMs\n"+"\n".join([f"- {k}: {v} desired running cell sg-living peer sg-02 liquid elastic proof measured" for k,v in vms.items()])+"\n\n## Borrowed Patterns SG Own\nSRE Doctor, GitOps Forge, Platform Shell, WellArchitected Scoreboard, DORA Pulse, ZeroTrust Gate, Cell Cells, Strangler Liquid, Sidecar Alongside, Bulkhead VM, Breaker Gate, Backpressure Pulse, Canary Deploy, Immutable Capsule, SupplyChain Shield, Chaos Resurrect, Ledger Proof, CQRS Scoreboard\n\n## Territory\nsg-01-living SG-OS V11 v20 worker.js cells sg-living sg-02 cron heartbeat */5 forge 22:00 UTC\nroutes / /status /scoreboard /health /ready /heartbeat /machine /run /teleport /artifact/:id\n\n## Enterprise Gate\nVMs alongside+inside measured, failover restore rollback provider-exit tested, SG approves prod.\n"
           managed('os/EXECUTIVE-TEMPLATE.md',template)
-          managed('os/vm-registry.json',json.dumps({"owner":"SG","rule":"files-are-templates vms-are-living","planes":{"inside":["cloudflare-worker","kv","ai","github"],"alongside":["sg-forge","sg-doctor","sg-scoreboard","sg-peer","gitlab-mirror","capsule"],"sovereign":["sg-os","vm-templates","executive-shell","identity","data-backup"]},"virtual_machines":{k:{"template":v.split()[0],"proof":v,"desired":"running","cell":"sg-living","peer":"sg-02","liquid":True,"elastic":True} for k,v in vms.items()}},indent=2)+"\n")
-          for e,role in engines.items(): make(f'os/engines/{e}.md',f"# SG Engine: {e}\nStatus: active\nOwner: SG\nRole: {role}\nRule: portable elastic liquid resurrectable.\n")
-          for d,role in drivers.items(): make(f'os/drivers/{d}.md',f"# SG Driver: {d}\nRole: {role}\nRule: failure reroute, alongside detects.\n")
-          make('os/kernel.md',"# SG-OS Kernel\nOwner SG. Alongside not inside. VMs apply templates.\n")
+          managed('os/vm-registry.json',json.dumps({"owner":"SG","template":"V3","achievement_engine":"Gap-BorrowPattern-Template-VM-DoctorProof-Scoreboard","gap_rule":"vm-living-doctor-proof-scoreboard-number","planes":{"inside":["cloudflare-worker","kv","ai","github"],"alongside":["sg-forge","sg-doctor","sg-scoreboard","sg-peer","gitlab-mirror","capsule"],"sovereign":["sg-os","vm-templates","executive-shell","identity","data-backup"]},"lanes":lanes,"gaps":gaps,"virtual_machines":{k:{"template":v,"desired":"running","actual":"prove-live","cell":"sg-living","peer":"sg-02","liquid":True,"elastic":True} for k,v in vms.items()}},indent=2)+"\n")
+          for e,r in engines.items(): make(f'os/engines/{e}.md',f"# SG Engine {e}\nStatus active Owner SG Role {r}\n")
+          for d,r in drivers.items(): make(f'os/drivers/{d}.md',f"# SG Driver {d}\nRole {r} failure reroute alongside detects\n")
+          make('os/kernel.md',"# SG-OS Kernel\nAlongside not inside. VMs apply templates. Achievement Engine V3.\n")
           make('os/mirrors.yaml',"code: [github, gitlab, forgejo]\nrule: mirror non-blocking\n")
-          make('os/failover.md',"# SG Failover\nInside dies, alongside detects, sovereign resurrects. sg-living down -> sg-02.\n")
+          make('os/failover.md',"# SG Failover\nInside dies alongside detects sovereign resurrects sg-living to sg-02\n")
           make('os/api/openapi.yaml',"openapi: 3.0.3\ninfo:\n  title: SG-OS API\n  version: 20.0.0\npaths:\n  /scoreboard:\n    get:\n      summary: Scoreboard\n      responses:\n        '200': { description: OK }\n")
           ej=root/'os/engines.json'; data={}
           if ej.exists():
               try: data=json.loads(ej.read_text())
               except: data={}
-          want={"os":"SG-OS","version":11,"runtime":"SG v20 AUTOMATED LIVE","runtime_version":20,"runtime_file":"worker.js","engines":list(engines),"drivers":list(drivers),"virtual_machines":list(vms),"edge_cells":["sg-living","sg-02"],"sovereign":True,"alongside":True}
-          changed=[k for k,v in want.items() if data.get(k)!=v]; data.update(want); ej.parent.mkdir(parents=True,exist_ok=True); ej.write_text(json.dumps(data,indent=2)+"\n"); report.append("aligned engines.json VM: "+(",".join(changed) if changed else "already"))
-          make('capsule/server.mjs',"import http from 'node:http';\nconst port=process.env.PORT||8080;\nconst body={os:'SG-OS',runtime:'SG v20 AUTOMATED LIVE',ok:true,alongside:true};\nhttp.createServer((req,res)=>{res.setHeader('content-type','application/json');res.end(JSON.stringify({...body,path:req.url}))}).listen(port);\n")
+          want={"os":"SG-OS","version":11,"template":"V3","runtime":"SG v20 AUTOMATED LIVE","runtime_version":20,"runtime_file":"worker.js","engines":list(engines),"drivers":list(drivers),"virtual_machines":list(vms),"lanes":list(lanes),"edge_cells":["sg-living","sg-02"],"sovereign":True,"alongside":True}
+          data.update(want); ej.parent.mkdir(parents=True,exist_ok=True); ej.write_text(json.dumps(data,indent=2)+"\n"); report.append("aligned engines.json V3")
+          make('capsule/server.mjs',"import http from 'node:http';\nconst port=process.env.PORT||8080;\nhttp.createServer((req,res)=>{res.setHeader('content-type','application/json');res.end(JSON.stringify({os:'SG-OS',runtime:'SG v20 AUTOMATED LIVE',ok:true,alongside:true,path:req.url}))}).listen(port);\n")
           make('doctor/healthcheck.mjs',"const url=process.env.HEALTH_URL||'http://127.0.0.1:8080/health';\nfor(let i=0;i<10;i++){try{const r=await fetch(url);if(r.ok){console.log('doctor green',await r.text());process.exit(0)}}catch{} await new Promise(r=>setTimeout(r,500))}\nprocess.exit(1);\n")
           make('deploy/canary.mjs',"export const canary={percent:10,autoRollback:true,approve:'SG'};\n")
           make('capsule/Dockerfile',"FROM node:20-alpine\nWORKDIR /app\nCOPY capsule/server.mjs ./server.mjs\nENV PORT=8080\nEXPOSE 8080\nCMD [\"node\",\"server.mjs\"]\n")
@@ -70,36 +71,35 @@ jobs:
           host.write_text(text)
           pathlib.Path('forge-report.txt').write_text(chr(10).join(report)+chr(10)); print(chr(10).join(report))
           PY
-      - name: SG gates capsule
+      - name: SG gates
         run: |
           set -euo pipefail
-          grep -q "virtual_machines:" sg.blueprint.yaml
-          grep -q "alongside_rule:" sg.blueprint.yaml
-          test -f os/EXECUTIVE-TEMPLATE.md && test -f os/vm-registry.json && test -f worker.js
+          grep -q "achievement_engine:" sg.blueprint.yaml
+          grep -q "V3" os/EXECUTIVE-TEMPLATE.md
+          test -f os/vm-registry.json && test -f worker.js
           python3 -m json.tool os/engines.json; python3 -m json.tool os/vm-registry.json
           for f in capsule/server.mjs doctor/healthcheck.mjs deploy/canary.mjs; do node --check "$f"; done
           cp worker.js /tmp/worker.mjs && node --check /tmp/worker.mjs
-          PORT=8080 node capsule/server.mjs & pid=$!
-          trap "kill $pid" EXIT
+          PORT=8080 node capsule/server.mjs & pid=$!; trap "kill $pid" EXIT
           HEALTH_URL=http://127.0.0.1:8080/health node doctor/healthcheck.mjs
           kill $pid; trap - EXIT
           cat forge-report.txt >> "$GITHUB_STEP_SUMMARY"; rm -f forge-report.txt
-      - name: SG Doctor alongside external proof
+      - name: SG Doctor alongside proof
         continue-on-error: true
         run: |
-          echo "## SG Doctor Alongside Proof" >> "$GITHUB_STEP_SUMMARY"
+          echo "## SG Doctor Alongside V3" >> "$GITHUB_STEP_SUMMARY"
           for url in https://sg-living.gushungos1980.workers.dev/scoreboard https://sg-living.gushungos1980.workers.dev/heartbeat https://sg-02.gushungos1980.workers.dev/scoreboard; do
             echo "### $url" >> "$GITHUB_STEP_SUMMARY"
-            curl -fsS --max-time 15 "$url" >> "$GITHUB_STEP_SUMMARY" && echo "" >> "$GITHUB_STEP_SUMMARY" || echo "DOCTOR WARNING unreachable, alongside detected, go forward" >> "$GITHUB_STEP_SUMMARY"
+            curl -fsS --max-time 15 "$url" >> "$GITHUB_STEP_SUMMARY" && echo "" >> "$GITHUB_STEP_SUMMARY" || echo "DOCTOR WARNING alongside detected" >> "$GITHUB_STEP_SUMMARY"
           done
-      - name: Commit only if changed and green
+      - name: Commit green only
         run: |
           git config user.name "SG-FORGE"; git config user.email "forge@sg.local"; git add .
-          git diff --cached --quiet && echo "No change aligned" || { git commit -m "SG executive VM alongside template v2"; git push; }
-      - name: Mirror GitLab non-blocking
+          git diff --cached --quiet && echo "No change aligned" || { git commit -m "SG executive template V3 achievement engine"; git push; }
+      - name: Mirror non-blocking
         continue-on-error: true
         env:
           SG_MIRROR_URL: ${{ secrets.SG_MIRROR_URL }}
         run: |
-          [ -z "$SG_MIRROR_URL" ] && echo "No mirror, go forward" && exit 0
-          git push --force "$SG_MIRROR_URL" HEAD:main || echo "Mirror failed, go forward"
+          [ -z "$SG_MIRROR_URL" ] && echo "No mirror go forward" && exit 0
+          git push --force "$SG_MIRROR_URL" HEAD:main || echo "Mirror failed go forward"
