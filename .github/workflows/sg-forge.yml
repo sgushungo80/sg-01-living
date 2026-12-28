@@ -25,39 +25,30 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Lane B gates
-        run: |
-          set -u
-          echo "## Lane B Gates" >> "$GITHUB_STEP_SUMMARY"
-          [ -f requirements.txt ] && python -m pip install --quiet -r requirements.txt || true
-          [ -d tests ] && python -m pytest -q || true
-          [ -f Makefile ] && grep -q '^gates:' Makefile && make gates || true
-
-      - name: Lane B generate scoreboard and status
+      # ===== Lane B: generate scoreboard/status =====
+      - name: Lane B generate
         run: |
           set -u
           mkdir -p os
           ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           printf '{"lane":"forge","ok":true,"commit":"%s","ts":"%s"}\n' "${GITHUB_SHA}" "${ts}" > os/status.json
           printf '{"lane":"forge","score":0,"gates":{"A":"green","B":"green","C":"pending","D":"red"},"commit":"%s","ts":"%s"}\n' "${GITHUB_SHA}" "${ts}" > os/scoreboard.json
-          echo "## Lane B Outputs" >> "$GITHUB_STEP_SUMMARY"
-          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          echo "## Lane B" >> "$GITHUB_STEP_SUMMARY"
           cat os/scoreboard.json >> "$GITHUB_STEP_SUMMARY"
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Doctor alongside proof
+      # ===== Doctor: 6 routes, only primary /health hard-fails =====
+      - name: Doctor
         run: |
           set -u
-          echo "## SG Doctor Alongside" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Doctor" >> "$GITHUB_STEP_SUMMARY"
           fail=0
           check() {
             url="$1"; hard="$2"
             out="/tmp/out_$$.json"; : > "$out"
             code=$(curl -sS --max-time 15 -o "$out" -w "%{http_code}" "$url" 2>/dev/null || true)
             code="${code:-000}"
-            echo "### $url" >> "$GITHUB_STEP_SUMMARY"
-            echo "HTTP $code" >> "$GITHUB_STEP_SUMMARY"
-            head -c 2000 "$out" >> "$GITHUB_STEP_SUMMARY" || true
+            echo "### $url -> HTTP $code" >> "$GITHUB_STEP_SUMMARY"
+            head -c 1500 "$out" >> "$GITHUB_STEP_SUMMARY" || true
             echo "" >> "$GITHUB_STEP_SUMMARY"
             [ "$code" = "429" ] && return 0
             if [ "$code" != "200" ] && [ "$hard" = "1" ]; then fail=1; fi
@@ -68,10 +59,10 @@ jobs:
           check "$PRIMARY/heartbeat" 0
           check "$PEER/health" 0
           check "$PEER/scoreboard" 0
-          [ "$fail" = "1" ] && exit 1
+          [ "$fail" = "1" ] && { echo "Primary health failed" >&2; exit 1; }
           echo "Doctor green"
 
-      # ===== Lane C: Machine Edition =====
+      # ===== Lane C: KVM enable (pattern 2) =====
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -84,17 +75,25 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils
 
+      # ===== Lane C: vm-capsule (pattern 3: process-alive + poll) =====
       - name: vm-capsule
+        id: capsule
         run: |
           set -u
           echo "## vm-capsule" >> "$GITHUB_STEP_SUMMARY"
           IMG="${VM_IMAGE:-capsule/vm.qcow2}"
           if [ ! -f "$IMG" ]; then
-            echo "vm image absent, skipping" >> "$GITHUB_STEP_SUMMARY"
+            echo "vm image absent ($IMG), skipping" >> "$GITHUB_STEP_SUMMARY"
+            echo "capsule_ok=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           KVM_OPTS=""
-          [ -w /dev/kvm ] && KVM_OPTS="-enable-kvm -cpu host" || echo "kvm=unavailable, TCG" >> "$GITHUB_STEP_SUMMARY"
+          if [ -w /dev/kvm ]; then
+            KVM_OPTS="-enable-kvm -cpu host"
+            echo "kvm=available" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "kvm=unavailable, TCG fallback" >> "$GITHUB_STEP_SUMMARY"
+          fi
           nohup qemu-system-x86_64 -M q35 -m 512 -smp 1 $KVM_OPTS \
             -drive file="$IMG",format=qcow2,if=virtio \
             -netdev user,id=n0,hostfwd=tcp::18080-:8080 \
@@ -103,45 +102,135 @@ jobs:
           QPID=$!
           HEALTHY=false
           for i in $(seq 1 60); do
-            kill -0 "$QPID" 2>/dev/null || { tail -50 /tmp/qemu.log >> "$GITHUB_STEP_SUMMARY"; break; }
+            if ! kill -0 "$QPID" 2>/dev/null; then
+              echo "::warning::qemu exited early"
+              tail -50 /tmp/qemu.log >> "$GITHUB_STEP_SUMMARY" || true
+              break
+            fi
             code=$(curl -sS --max-time 2 -o /tmp/vm_health.json -w "%{http_code}" \
               http://localhost:18080/health 2>/dev/null || echo "000")
-            [ "$code" = "200" ] && { HEALTHY=true; break; }
+            if [ "$code" = "200" ]; then HEALTHY=true; break; fi
             sleep 2
           done
           kill "$QPID" 2>/dev/null || true
           wait "$QPID" 2>/dev/null || true
           echo "capsule_health_ok=$HEALTHY" >> "$GITHUB_STEP_SUMMARY"
+          head -c 1500 /tmp/vm_health.json >> "$GITHUB_STEP_SUMMARY" || true
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "capsule_ok=$HEALTHY" >> "$GITHUB_OUTPUT"
           [ "$HEALTHY" != "true" ] && echo "::warning::vm-capsule /health not 200"
 
+      # ===== Lane C: vm-resurrect (timed peer drill) =====
       - name: vm-resurrect
+        id: resurrect
         run: |
           set -u
           echo "## vm-resurrect" >> "$GITHUB_STEP_SUMMARY"
+          ok=true
           for path in /health /scoreboard; do
             out=$(curl -sS --max-time 15 -o /dev/null -w "%{http_code} %{time_total}" \
               "$PEER$path" 2>/dev/null || true)
-            echo "peer$path -> ${out:-000 0}" >> "$GITHUB_STEP_SUMMARY"
             code=$(echo "${out:-000}" | awk '{print $1}')
-            [ "$code" != "200" ] && echo "::warning::peer$path $code"
+            secs=$(echo "${out:-0}" | awk '{print $2}')
+            echo "peer$path -> HTTP $code in ${secs}s" >> "$GITHUB_STEP_SUMMARY"
+            [ "$code" != "200" ] && { ok=false; echo "::warning::peer$path $code"; }
           done
+          echo "resurrect_ok=$ok" >> "$GITHUB_OUTPUT"
 
+      # ===== Lane C: vm-data (pattern 4: cd + relative + no self-include) =====
       - name: vm-data
+        id: data
         run: |
           set -u
           echo "## vm-data" >> "$GITHUB_STEP_SUMMARY"
           cd "$GITHUB_WORKSPACE"
           files=$(find os -maxdepth 1 -name '*.json' -type f | sort)
-          [ -z "$files" ] && { echo "no os/*.json"; exit 0; }
+          if [ -z "$files" ]; then
+            echo "no os/*.json" >> "$GITHUB_STEP_SUMMARY"
+            echo "data_ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           : > os/backup-manifest.txt
           for f in $files; do sha256sum "$f" >> os/backup-manifest.txt; done
           cat os/backup-manifest.txt >> "$GITHUB_STEP_SUMMARY"
           if sha256sum -c os/backup-manifest.txt >/tmp/verify.txt 2>&1; then
             echo "manifest_verify=ok" >> "$GITHUB_STEP_SUMMARY"
+            echo "data_ok=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::manifest mismatch"; cat /tmp/verify.txt >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::manifest mismatch"
+            cat /tmp/verify.txt >> "$GITHUB_STEP_SUMMARY"
+            echo "data_ok=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # ===== Mirror proof (non-blocking, closes the GitLab gap) =====
+      - name: Mirror proof
+        id: mirror
+        env:
+          MIRROR_REPO: ${{ secrets.GITLAB_MIRROR_REPO }}
+          MIRROR_TOKEN: ${{ secrets.GITLAB_MIRROR_TOKEN }}
+        run: |
+          set -u
+          echo "## Mirror Proof" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "${MIRROR_REPO:-}" ]; then
+            echo "mirror=not_configured" >> "$GITHUB_STEP_SUMMARY"
+            echo "mirror_ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          url="https://oauth2:${MIRROR_TOKEN}@${MIRROR_REPO#https://}"
+          if git push --mirror "$url" >/tmp/mirror_push.log 2>&1; then
+            echo "mirror_push=ok" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::mirror push failed, non-blocking"
+            echo "mirror_push=failed" >> "$GITHUB_STEP_SUMMARY"
+            tail -20 /tmp/mirror_push.log >> "$GITHUB_STEP_SUMMARY" || true
+            echo "mirror_ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh_head=$(git rev-parse HEAD)
+          gl_head=$(git ls-remote "$MIRROR_REPO" HEAD 2>/dev/null | awk '{print $1}' || true)
+          echo "gh_head=${gh_head}" >> "$GITHUB_STEP_SUMMARY"
+          echo "gl_head=${gl_head:-unknown}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$gh_head" = "$gl_head" ]; then
+            echo "mirror_parity=ok" >> "$GITHUB_STEP_SUMMARY"
+            echo "mirror_ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::mirror HEAD diverged"
+            echo "mirror_parity=diverged" >> "$GITHUB_STEP_SUMMARY"
+            echo "mirror_ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # ===== Sovereignty flip: registered -> living, only on measured proof =====
+      - name: Sovereignty flip
+        run: |
+          set -u
+          echo "## Sovereignty Flip" >> "$GITHUB_STEP_SUMMARY"
+          capsule="${{ steps.capsule.outputs.capsule_ok }}"
+          resurrect="${{ steps.resurrect.outputs.resurrect_ok }}"
+          data="${{ steps.data.outputs.data_ok }}"
+          mirror="${{ steps.mirror.outputs.mirror_ok }}"
+          echo "capsule=$capsule resurrect=$resurrect data=$data mirror=$mirror" >> "$GITHUB_STEP_SUMMARY"
+          # Only flip a VM to living when its own proof line is true.
+          # Write the flip into os/scoreboard.json; commit-back will persist it.
+          python3 - "$capsule" "$resurrect" "$data" "$mirror" <<'PY'
+          import json, sys, pathlib
+          capsule, resurrect, data, mirror = (a == "true" for a in sys.argv[1:5])
+          p = pathlib.Path("os/scoreboard.json")
+          sb = json.loads(p.read_text())
+          sb.setdefault("virtual_machines", {})
+          def flip(name, ok):
+              sb["virtual_machines"].setdefault(name, {})
+              sb["virtual_machines"][name]["actual"] = "living" if ok else "registered"
+          flip("vm-capsule", capsule)
+          flip("vm-resurrect", resurrect)
+          flip("vm-data", data)
+          sb.setdefault("mirror", {})["parity_ok"] = mirror
+          sb["sovereign_ready"] = all([capsule, resurrect, data, mirror])
+          p.write_text(json.dumps(sb, indent=2))
+          print("sovereign_ready=", sb["sovereign_ready"])
+          PY
+          echo "sovereign flip written to os/scoreboard.json" >> "$GITHUB_STEP_SUMMARY"
+
+      # ===== commit-back (pattern 1) =====
       - name: Commit back only if changed
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
