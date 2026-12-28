@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      # ===== Lane B: generate scoreboard/status =====
+      # ===== Lane B: generate scoreboard/status (only 4 existing routes in SLO) =====
       - name: Lane B generate
         run: |
           set -u
@@ -62,7 +62,7 @@ jobs:
           [ "$fail" = "1" ] && { echo "Primary health failed" >&2; exit 1; }
           echo "Doctor green"
 
-      # ===== Lane C: KVM enable (pattern 2) =====
+      # ===== Lane C: KVM enable =====
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -75,7 +75,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils
 
-      # ===== Lane C: vm-capsule (pattern 3: process-alive + poll) =====
+      # ===== Lane C: vm-capsule =====
       - name: vm-capsule
         id: capsule
         run: |
@@ -120,7 +120,7 @@ jobs:
           echo "capsule_ok=$HEALTHY" >> "$GITHUB_OUTPUT"
           [ "$HEALTHY" != "true" ] && echo "::warning::vm-capsule /health not 200"
 
-      # ===== Lane C: vm-resurrect (timed peer drill) =====
+      # ===== Lane C: vm-resurrect =====
       - name: vm-resurrect
         id: resurrect
         run: |
@@ -137,7 +137,7 @@ jobs:
           done
           echo "resurrect_ok=$ok" >> "$GITHUB_OUTPUT"
 
-      # ===== Lane C: vm-data (pattern 4: cd + relative + no self-include) =====
+      # ===== Lane C: vm-data =====
       - name: vm-data
         id: data
         run: |
@@ -162,7 +162,7 @@ jobs:
             echo "data_ok=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # ===== Mirror proof (non-blocking, closes the GitLab gap) =====
+      # ===== Mirror proof (non-blocking) =====
       - name: Mirror proof
         id: mirror
         env:
@@ -199,7 +199,7 @@ jobs:
             echo "mirror_ok=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # ===== Sovereignty flip: registered -> living, only on measured proof =====
+      # ===== Sovereignty flip: honest promotion only on measured proof =====
       - name: Sovereignty flip
         run: |
           set -u
@@ -209,8 +209,6 @@ jobs:
           data="${{ steps.data.outputs.data_ok }}"
           mirror="${{ steps.mirror.outputs.mirror_ok }}"
           echo "capsule=$capsule resurrect=$resurrect data=$data mirror=$mirror" >> "$GITHUB_STEP_SUMMARY"
-          # Only flip a VM to living when its own proof line is true.
-          # Write the flip into os/scoreboard.json; commit-back will persist it.
           python3 - "$capsule" "$resurrect" "$data" "$mirror" <<'PY'
           import json, sys, pathlib
           capsule, resurrect, data, mirror = (a == "true" for a in sys.argv[1:5])
@@ -218,11 +216,23 @@ jobs:
           sb = json.loads(p.read_text())
           sb.setdefault("virtual_machines", {})
           def flip(name, ok):
-              sb["virtual_machines"].setdefault(name, {})
+              sb["virtual_machines"].setdefault(name, {
+                  "desired": "running", "cell": "sg-living", "peer": "sg-02",
+                  "liquid": True, "elastic": True
+              })
               sb["virtual_machines"][name]["actual"] = "living" if ok else "registered"
           flip("vm-capsule", capsule)
           flip("vm-resurrect", resurrect)
           flip("vm-data", data)
+          # vm-templates: sovereign plane reference, no separate proof yet -> registered
+          sb["virtual_machines"].setdefault("vm-templates", {
+              "desired": "running", "actual": "registered",
+              "cell": "sg-living", "peer": "sg-02",
+              "liquid": True, "elastic": True
+          })
+          # remove invented /ready route from SLO if present
+          if "slo" in sb and isinstance(sb["slo"], dict):
+              sb["slo"].pop("ready", None)
           sb.setdefault("mirror", {})["parity_ok"] = mirror
           sb["sovereign_ready"] = all([capsule, resurrect, data, mirror])
           p.write_text(json.dumps(sb, indent=2))
@@ -230,7 +240,7 @@ jobs:
           PY
           echo "sovereign flip written to os/scoreboard.json" >> "$GITHUB_STEP_SUMMARY"
 
-      # ===== commit-back (pattern 1) =====
+      # ===== commit-back =====
       - name: Commit back only if changed
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
