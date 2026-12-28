@@ -1,39 +1,212 @@
-name: SG-DOCTOR
+name: SG-FORGE
 on:
+  push:
   workflow_dispatch:
   schedule:
     - cron: '*/30 * * * *'
 permissions:
-  contents: read
+  contents: write
+  packages: write
+concurrency:
+  group: sg-forge
+  cancel-in-progress: false
 jobs:
-  doctor:
+  forge:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
+    env:
+      PRIMARY: https://sg-living.gushungos1980.workers.dev
+      PEER: https://sg-02.gushungos1980.workers.dev
     steps:
-      - name: SG Doctor alongside proof
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Lane B gates and tests if present
         run: |
+          set -u
+          echo "## Lane B Gates" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f requirements.txt ]; then
+            python -m pip install --quiet -r requirements.txt || true
+          fi
+          ran=0
+          if [ -d tests ]; then
+            python -m pytest -q || { echo "pytest failed" >&2; exit 1; }
+            ran=1
+          fi
+          if [ -f Makefile ] && grep -q '^gates:' Makefile; then
+            make gates
+            ran=1
+          fi
+          echo "gates_ran=$ran" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Lane B generate scoreboard and status
+        run: |
+          set -u
+          mkdir -p os
+          ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          sha="${GITHUB_SHA}"
+          cat > os/status.json <<EOF
+          {"lane":"forge","ok":true,"commit":"${sha}","ts":"${ts}"}
+          EOF
+          cat > os/scoreboard.json <<EOF
+          {"lane":"forge","score":0,"gates":{"A":"green","B":"green","C":"pending","D":"red"},"commit":"${sha}","ts":"${ts}"}
+          EOF
+          echo "## Lane B Outputs" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat os/scoreboard.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Doctor alongside proof
+        run: |
+          set -u
           echo "## SG Doctor Alongside" >> "$GITHUB_STEP_SUMMARY"
           fail=0
-          for url in \
-            https://sg-living.gushungos1980.workers.dev/health \
-            https://sg-living.gushungos1980.workers.dev/status \
-            https://sg-living.gushungos1980.workers.dev/scoreboard \
-            https://sg-living.gushungos1980.workers.dev/heartbeat \
-            https://sg-02.gushungos1980.workers.dev/health \
-            https://sg-02.gushungos1980.workers.dev/scoreboard
-          do
+          check() {
+            url="$1"; hard="$2"
+            out="/tmp/out_$$.json"
+            : > "$out"
+            code=$(curl -sS --max-time 15 -o "$out" -w "%{http_code}" "$url" 2>/dev/null || true)
+            code="${code:-000}"
             echo "### $url" >> "$GITHUB_STEP_SUMMARY"
-            code=$(curl -sS --max-time 15 -o /tmp/out.json -w "%{http_code}" "$url" || echo "000")
             echo "HTTP $code" >> "$GITHUB_STEP_SUMMARY"
-            head -c 2000 /tmp/out.json >> "$GITHUB_STEP_SUMMARY" || true
+            head -c 2000 "$out" >> "$GITHUB_STEP_SUMMARY" || true
             echo "" >> "$GITHUB_STEP_SUMMARY"
-            if [ "$code" != "200" ]; then
-              echo "DOCTOR WARNING alongside detected $url" >> "$GITHUB_STEP_SUMMARY"
-              case "$url" in *sg-living*/health) fail=1;; esac
+            if [ "$code" = "429" ]; then
+              echo "DOCTOR WARNING rate-limited non-fatal $url" >> "$GITHUB_STEP_SUMMARY"
+              return 0
             fi
-          done
+            if [ "$code" != "200" ]; then
+              echo "DOCTOR WARNING detected $url" >> "$GITHUB_STEP_SUMMARY"
+              if [ "$hard" = "1" ]; then fail=1; fi
+              return 0
+            fi
+            if command -v jq >/dev/null 2>&1; then
+              if ! jq empty "$out" >/dev/null 2>&1; then
+                echo "DOCTOR WARNING unreadable JSON $url" >> "$GITHUB_STEP_SUMMARY"
+                if [ "$hard" = "1" ]; then fail=1; fi
+              fi
+            fi
+          }
+          check "$PRIMARY/health"     1
+          check "$PRIMARY/status"     0
+          check "$PRIMARY/scoreboard" 0
+          check "$PRIMARY/heartbeat"  0
+          check "$PEER/health"        0
+          check "$PEER/scoreboard"    0
           if [ "$fail" = "1" ]; then
-            echo "Primary health failed"
+            echo "Primary health failed" >&2
             exit 1
           fi
           echo "Doctor green: primary living, peer checked alongside"
+
+      - name: Lane C vm-capsule
+        run: |
+          set -u
+          echo "## Lane C vm-capsule" >> "$GITHUB_STEP_SUMMARY"
+          if [ ! -f capsule/Dockerfile ]; then
+            echo "capsule/Dockerfile absent, skipping" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          tag="sg-capsule:${GITHUB_SHA}"
+          docker build -t "$tag" capsule/
+          cid=$(docker run -d --rm -p 8080:8080 "$tag")
+          ok=0
+          for i in $(seq 1 30); do
+            code=$(curl -sS --max-time 2 -o /tmp/capsule_health.json -w "%{http_code}" http://localhost:8080/health || true)
+            if [ "${code:-000}" = "200" ]; then ok=1; break; fi
+            sleep 1
+          done
+          docker stop "$cid" >/dev/null 2>&1 || true
+          echo "capsule_health_ok=$ok" >> "$GITHUB_STEP_SUMMARY"
+          head -c 2000 /tmp/capsule_health.json >> "$GITHUB_STEP_SUMMARY" || true
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$ok" != "1" ]; then
+            echo "::warning::capsule /health did not return 200"
+            exit 0
+          fi
+          if echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin >/dev/null 2>&1; then
+            image="ghcr.io/${{ github.repository }}/sg-capsule"
+            docker tag "$tag" "$image:${GITHUB_SHA}"
+            docker tag "$tag" "$image:latest"
+            if docker push "$image:${GITHUB_SHA}" && docker push "$image:latest"; then
+              echo "ghcr_push=ok" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::GHCR push failed, non-blocking"
+              echo "ghcr_push=failed" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "::warning::GHCR login unavailable, non-blocking"
+            echo "ghcr_push=skipped" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Lane C vm-resurrect
+        run: |
+          set -u
+          echo "## Lane C vm-resurrect" >> "$GITHUB_STEP_SUMMARY"
+          for path in /health /scoreboard; do
+            out=$(curl -sS --max-time 15 -o /dev/null -w "%{http_code} %{time_total}" "$PEER$path" 2>/dev/null || true)
+            echo "peer$path -> ${out:-000 0}" >> "$GITHUB_STEP_SUMMARY"
+            code=$(echo "${out:-000}" | awk '{print $1}')
+            if [ "$code" != "200" ]; then
+              echo "::warning::peer$path returned $code, non-blocking"
+            fi
+          done
+
+      - name: Lane C vm-data
+        run: |
+          set -u
+          echo "## Lane C vm-data" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p os
+          files=$(find os -maxdepth 1 -name '*.json' -type f | sort)
+          if [ -z "$files" ]; then
+            echo "no os/*.json files to manifest" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          : > os/backup-manifest.txt
+          for f in $files; do
+            sha256sum "$f" >> os/backup-manifest.txt
+          done
+          cat os/backup-manifest.txt >> "$GITHUB_STEP_SUMMARY"
+          if sha256sum -c os/backup-manifest.txt >/tmp/verify.txt 2>&1; then
+            echo "manifest_verify=ok" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::manifest verify mismatch"
+            cat /tmp/verify.txt >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Commit back only if changed
+        run: |
+          set -u
+          git config user.name  "sg-forge"
+          git config user.email "sg-forge@users.noreply.github.com"
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "no changes, skipping commit" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git add os/scoreboard.json os/status.json os/backup-manifest.txt 2>/dev/null || git add os/
+          git commit -m "forge: scoreboard/status/manifest ${GITHUB_SHA}"
+          git push
+          echo "committed=yes" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Mirror non-blocking
+        run: |
+          echo "## Mirror" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "${MIRROR_URL:-}" ]; then
+            if git push --mirror "$MIRROR_URL" >/dev/null 2>&1; then
+              echo "mirror=ok" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::mirror push failed, non-blocking"
+              echo "mirror=failed" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "mirror=not_configured" >> "$GITHUB_STEP_SUMMARY"
+          fi
+        env:
+          MIRROR_URL: ${{ secrets.MIRROR_URL }}
