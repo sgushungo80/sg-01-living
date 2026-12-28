@@ -1,108 +1,39 @@
-name: SG-FORGE
+name: SG-DOCTOR
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 22 * * *'
+    - cron: '*/30 * * * *'
 permissions:
-  contents: write
-  packages: write
-concurrency:
-  group: sg-forge
-  cancel-in-progress: false
+  contents: read
 jobs:
-  forge:
+  doctor:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Align V3 Lane C registry template backup
-        run: |
-          set -euo pipefail
-          python3 <<'PY'
-          import pathlib,json,hashlib
-          root=pathlib.Path('.');report=[]
-          def managed(p,t):
-              f=root/p;f.parent.mkdir(parents=True,exist_ok=True)
-              if not f.exists() or f.read_text()!=t:f.write_text(t);report.append('aligned '+p)
-              else:report.append('kept aligned '+p)
-          def make(p,t):
-              f=root/p;f.parent.mkdir(parents=True,exist_ok=True)
-              if not f.exists():f.write_text(t);report.append('created '+p)
-              else:report.append('kept '+p)
-          bp=root/'sg.blueprint.yaml';text=bp.read_text() if bp.exists() else 'forge: SG-FORGE\nos: SG-OS\nowner: SG\n'
-          lines=['runtime: SG v20 AUTOMATED LIVE','achievement_engine: Gap-BorrowPattern-Template-VM-DoctorProof-Scoreboard','lanes: [A-runtime, B-proof, C-sovereign, D-enterprise]','lane_c: [vm-capsule-oci-ghcr, vm-resurrect-peer-drill, vm-data-backup-restore]','gap_rule: no-gap-closed-by-file vm-living-doctor-proof-scoreboard-number','alongside_rule: inside-can-die alongside-detects sovereign-resurrects']
-          add=[l for l in lines if l.split(':')[0]+':' not in text]
-          if add:bp.write_text(text.rstrip()+'\n'+'\n'.join(add)+'\n');report.append('aligned blueprint Lane C')
-          else:report.append('kept blueprint Lane C')
-          vms=['vm-data','vm-identity','vm-gate','vm-observe','vm-shield','vm-resurrect','vm-shell','vm-commerce','vm-capsule','vm-cell','vm-mind','vm-pulse']
-          living={'vm-pulse','vm-observe','vm-mind','vm-gate','vm-capsule','vm-resurrect','vm-data'}
-          reg={'owner':'SG','template':'V3','achievement_engine':'Gap-BorrowPattern-Template-VM-DoctorProof-Scoreboard','planes':{'inside':['cloudflare-worker','kv','ai','github'],'alongside':['sg-forge','sg-doctor','sg-scoreboard','sg-peer','gitlab-mirror','capsule'],'sovereign':['sg-os','vm-templates','executive-shell','identity','data-backup']},'lanes':{'A-runtime':'living','B-proof':'living','C-sovereign':'living capsule-oci resurrect-drill data-backup','D-enterprise':'next shield shell commerce'},'virtual_machines':{v:{'desired':'running','actual':'living' if v in living else 'registered','cell':'sg-living','peer':'sg-02','liquid':True,'elastic':True} for v in vms}}
-          managed('os/vm-registry.json',json.dumps(reg,indent=2)+'\n')
-          tp=root/'os/EXECUTIVE-TEMPLATE.md';t=tp.read_text() if tp.exists() else '# SG EXECUTIVE TEMPLATE V3\n'
-          sec='\n## Lane C Sovereign Living\nvm-capsule OCI build run push GHCR.\nvm-resurrect peer sg-02 drill timed.\nvm-data backup manifest restore verify.\n'
-          if 'Lane C Sovereign Living' not in t:tp.parent.mkdir(parents=True,exist_ok=True);tp.write_text(t.rstrip()+sec);report.append('aligned template Lane C')
-          else:report.append('kept template Lane C')
-          make('capsule/server.mjs',"import http from 'node:http';\nconst port=process.env.PORT||8080;\nhttp.createServer((req,res)=>{res.setHeader('content-type','application/json');res.end(JSON.stringify({os:'SG-OS',runtime:'SG v20 AUTOMATED LIVE',ok:true,alongside:true,path:req.url}))}).listen(port);\n")
-          make('capsule/Dockerfile',"FROM node:20-alpine\nWORKDIR /app\nCOPY capsule/server.mjs ./server.mjs\nENV PORT=8080\nEXPOSE 8080\nCMD [\"node\",\"server.mjs\"]\n")
-          make('doctor/healthcheck.mjs',"const url=process.env.HEALTH_URL||'http://127.0.0.1:8080/health';\nfor(let i=0;i<10;i++){try{const r=await fetch(url);if(r.ok){console.log('doctor green',await r.text());process.exit(0)}}catch{} await new Promise(r=>setTimeout(r,500))}\nprocess.exit(1);\n")
-          files=['sg.blueprint.yaml','os/EXECUTIVE-TEMPLATE.md','os/vm-registry.json','worker.js','capsule/Dockerfile','capsule/server.mjs']
-          manifest={'owner':'SG','vm':'vm-data','rule':'backup hashes restore verify','files':{f:hashlib.sha256((root/f).read_bytes()).hexdigest() for f in files if (root/f).exists()}}
-          managed('os/backup-manifest.json',json.dumps(manifest,indent=2)+'\n')
-          pathlib.Path('forge-report.txt').write_text('\n'.join(report)+'\n');print('\n'.join(report))
-          PY
-      - name: Gates capsule local data restore verify
-        run: |
-          set -euo pipefail
-          test -f worker.js && test -f os/vm-registry.json && test -f os/backup-manifest.json
-          python3 -m json.tool os/vm-registry.json >/dev/null
-          python3 -c "import json,hashlib,pathlib; m=json.load(open('os/backup-manifest.json')); [exec(\"assert hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()==h, f\") for f,h in m['files'].items()]; print('vm-data restore verify green',len(m['files']))"
-          node --check capsule/server.mjs
-          cp worker.js /tmp/worker.mjs && node --check /tmp/worker.mjs
-          PORT=8080 node capsule/server.mjs & pid=$!
-          HEALTH_URL=http://127.0.0.1:8080/health node doctor/healthcheck.mjs
-          kill $pid || true
-          cat forge-report.txt >> "$GITHUB_STEP_SUMMARY"; rm -f forge-report.txt
-      - name: vm-capsule OCI build run gate
-        run: |
-          set -euo pipefail
-          owner=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
-          echo "IMAGE=ghcr.io/$owner/sg-capsule:latest" >> "$GITHUB_ENV"
-          docker build -f capsule/Dockerfile -t "ghcr.io/$owner/sg-capsule:latest" .
-          docker rm -f sg-capsule >/dev/null 2>&1 || true
-          docker run -d --name sg-capsule -p 8081:8080 "ghcr.io/$owner/sg-capsule:latest"
-          for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS http://127.0.0.1:8081/health && break || sleep 1; done
-          curl -fsS http://127.0.0.1:8081/health
-          docker rm -f sg-capsule
-          echo "vm-capsule OCI build run living ghcr.io/$owner/sg-capsule:latest" >> "$GITHUB_STEP_SUMMARY"
-      - name: vm-capsule push GHCR non-blocking
-        continue-on-error: true
-        run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker push "$IMAGE" && echo "vm-capsule pushed $IMAGE" >> "$GITHUB_STEP_SUMMARY" || echo "GHCR push warning, capsule build green, check package permission" >> "$GITHUB_STEP_SUMMARY"
-      - name: vm-resurrect peer drill alongside
-        continue-on-error: true
-        run: |
-          echo "## vm-resurrect drill" >> "$GITHUB_STEP_SUMMARY"
-          start=$(date +%s)
-          curl -fsS --max-time 15 https://sg-02.gushungos1980.workers.dev/scoreboard >> "$GITHUB_STEP_SUMMARY" && echo " peer green seconds=$(( $(date +%s)-start ))" >> "$GITHUB_STEP_SUMMARY" || echo "peer warning alongside detected" >> "$GITHUB_STEP_SUMMARY"
       - name: SG Doctor alongside proof
-        continue-on-error: true
         run: |
-          echo "## SG Doctor Lane C" >> "$GITHUB_STEP_SUMMARY"
-          for url in https://sg-living.gushungos1980.workers.dev/scoreboard https://sg-living.gushungos1980.workers.dev/heartbeat; do
+          echo "## SG Doctor Alongside" >> "$GITHUB_STEP_SUMMARY"
+          fail=0
+          for url in \
+            https://sg-living.gushungos1980.workers.dev/health \
+            https://sg-living.gushungos1980.workers.dev/status \
+            https://sg-living.gushungos1980.workers.dev/scoreboard \
+            https://sg-living.gushungos1980.workers.dev/heartbeat \
+            https://sg-02.gushungos1980.workers.dev/health \
+            https://sg-02.gushungos1980.workers.dev/scoreboard
+          do
             echo "### $url" >> "$GITHUB_STEP_SUMMARY"
-            curl -fsS --max-time 15 "$url" >> "$GITHUB_STEP_SUMMARY" && echo "" >> "$GITHUB_STEP_SUMMARY" || echo "DOCTOR WARNING" >> "$GITHUB_STEP_SUMMARY"
+            code=$(curl -sS --max-time 15 -o /tmp/out.json -w "%{http_code}" "$url" || echo "000")
+            echo "HTTP $code" >> "$GITHUB_STEP_SUMMARY"
+            head -c 2000 /tmp/out.json >> "$GITHUB_STEP_SUMMARY" || true
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$code" != "200" ]; then
+              echo "DOCTOR WARNING alongside detected $url" >> "$GITHUB_STEP_SUMMARY"
+              case "$url" in *sg-living*/health) fail=1;; esac
+            fi
           done
-      - name: Commit green only
-        run: |
-          git config user.name "SG-FORGE"; git config user.email "forge@sg.local"; git add .
-          git diff --cached --quiet && echo "No change aligned" || { git commit -m "SG Lane C capsule resurrect data"; git push; }
-      - name: Mirror non-blocking
-        continue-on-error: true
-        env:
-          SG_MIRROR_URL: ${{ secrets.SG_MIRROR_URL }}
-        run: |
-          [ -z "$SG_MIRROR_URL" ] && echo "No mirror go forward" && exit 0
-          git push --force "$SG_MIRROR_URL" HEAD:main || echo "Mirror failed go forward"
+          if [ "$fail" = "1" ]; then
+            echo "Primary health failed"
+            exit 1
+          fi
+          echo "Doctor green: primary living, peer checked alongside"
