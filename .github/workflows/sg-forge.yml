@@ -12,10 +12,11 @@ concurrency:
 jobs:
   forge:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       PRIMARY: https://sg-living.gushungos1980.workers.dev
       PEER: https://sg-02.gushungos1980.workers.dev
+      KV_NAMESPACE_ID: 08570314be574509b88524e36093ae32
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,7 +26,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      # ===== Lane B: generate scoreboard/status (only 4 existing routes in SLO) =====
+      # ===== Lane B: generate scoreboard/status =====
       - name: Lane B generate
         run: |
           set -u
@@ -70,12 +71,33 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # ===== Lane C: install QEMU + cloud-image-utils =====
       - name: Install QEMU
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils
+          sudo apt-get install -y -q --no-install-recommends \
+            qemu-system-x86 qemu-utils cloud-image-utils
 
-      # ===== Lane C: vm-capsule =====
+      # ===== Lane C: build capsule image (the last blocker) =====
+      - name: Build capsule image
+        run: |
+          set -u
+          echo "## Build capsule image" >> "$GITHUB_STEP_SUMMARY"
+          if [ ! -f capsule/build-image.sh ]; then
+            echo "capsule/build-image.sh absent, skipping" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          chmod +x capsule/build-image.sh
+          if bash capsule/build-image.sh; then
+            echo "capsule_build=ok" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::capsule build failed, non-blocking"
+            echo "capsule_build=failed" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          ls -lh capsule/vm.qcow2 2>/dev/null >> "$GITHUB_STEP_SUMMARY" || \
+            echo "vm.qcow2 not produced" >> "$GITHUB_STEP_SUMMARY"
+
+      # ===== Lane C: vm-capsule (boot the image, poll /health) =====
       - name: vm-capsule
         id: capsule
         run: |
@@ -201,6 +223,7 @@ jobs:
 
       # ===== Sovereignty flip: honest promotion only on measured proof =====
       - name: Sovereignty flip
+        id: flip
         run: |
           set -u
           echo "## Sovereignty Flip" >> "$GITHUB_STEP_SUMMARY"
@@ -224,13 +247,11 @@ jobs:
           flip("vm-capsule", capsule)
           flip("vm-resurrect", resurrect)
           flip("vm-data", data)
-          # vm-templates: sovereign plane reference, no separate proof yet -> registered
           sb["virtual_machines"].setdefault("vm-templates", {
               "desired": "running", "actual": "registered",
               "cell": "sg-living", "peer": "sg-02",
               "liquid": True, "elastic": True
           })
-          # remove invented /ready route from SLO if present
           if "slo" in sb and isinstance(sb["slo"], dict):
               sb["slo"].pop("ready", None)
           sb.setdefault("mirror", {})["parity_ok"] = mirror
@@ -239,6 +260,34 @@ jobs:
           print("sovereign_ready=", sb["sovereign_ready"])
           PY
           echo "sovereign flip written to os/scoreboard.json" >> "$GITHUB_STEP_SUMMARY"
+
+      # ===== Sync flipped scoreboard into KV so Worker /scoreboard sees it =====
+      - name: Sync scoreboard to KV
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -u
+          echo "## KV Sync" >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "${CF_API_TOKEN:-}" ] || [ -z "${CF_ACCOUNT_ID:-}" ]; then
+            echo "kv_sync=not_configured (missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          BODY=$(cat os/scoreboard.json)
+          resp=$(curl -sS --max-time 30 -X PUT \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/storage/kv/namespaces/${KV_NAMESPACE_ID}/values/scoreboard" \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data "$BODY" \
+            -w "\n%{http_code}")
+          code=$(echo "$resp" | tail -n1)
+          echo "kv_sync_http=$code" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" = "200" ]; then
+            echo "kv_sync=ok" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::warning::KV sync failed (HTTP $code), non-blocking"
+            echo "$resp" | head -c 500 >> "$GITHUB_STEP_SUMMARY" || true
+          fi
 
       # ===== commit-back =====
       - name: Commit back only if changed
