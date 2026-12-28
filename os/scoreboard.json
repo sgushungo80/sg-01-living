@@ -1,0 +1,27 @@
+{
+  "lane": "forge",
+  "score": 0,
+  "gates": {
+    "A": "green",
+    "B": "green",
+    "C": "pending",
+    "D": "red"
+  },
+  "commit": "6984deb6f0cafb4bdb9e769125fd2fd1b528ce87",
+  "ts": "2026-12-28T15:47:02Z",
+  "virtual_machines": {
+    "vm-capsule": {
+      "actual": "registered"
+    },
+    "vm-resurrect": {
+      "actual": "living"
+    },
+    "vm-data": {
+      "actual": "living"
+    }
+  },
+  "mirror": {
+    "parity_ok": false
+  },
+  "sovereign_ready": false
+}
