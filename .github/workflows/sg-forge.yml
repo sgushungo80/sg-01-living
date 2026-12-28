@@ -1,113 +1,20 @@
 name: SG-FORGE
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 22 * * *'
+  push:
+    branches: [main]
 permissions:
-  contents: write
-concurrency:
-  group: sg-forge
-  cancel-in-progress: false
+  contents: read
 jobs:
-  forge:
+  mirror:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: SG-OS V12 mirror create all safe
-        run: |
-          set -euo pipefail
-          python3 <<'PY'
-          import re, pathlib, json
-          root=pathlib.Path('.'); report=[]
-          modules="compute edge storage data network identity deploy observe ai commerce tenancy cells executive lifecycle reliability scoreboard shell capsule registry gate doctor resurrect".split()
-          engines={"forge":"build correct midnight","capsule":"OCI container","cell":"workload group","microvm":"strong isolation","gate":"ingress TLS WAF","shell":"executive tenant rescue shell","identity":"OIDC WebAuthn","data":"Postgres S3","pulse":"queue events","flow":"workflow","mind":"AI API","commerce":"billing","doctor":"health SLO","shield":"signing scan SBOM","resurrect":"backup rebuild","scoreboard":"status proof","mirror":"provider exit copy"}
-          drivers={"github":"code CI","gitlab":"code CI mirror","forgejo":"self-host code","cloudflare":"edge DNS","vps":"sovereign cell","kubernetes":"portable orchestration"}
-          def make(p,t):
-              f=root/p; f.parent.mkdir(parents=True,exist_ok=True)
-              if not f.exists(): f.write_text(t); report.append(f"created {p}")
-              else: report.append(f"kept {p}")
-          blueprint="""forge: SG-FORGE
-          version: 12
-          os: SG-OS
-          owner: SG
-          vision_lock: true
-          grade: enterprise-production
-          sovereign: true
-          liquid: true
-          elastic: true
-          portable: true
-          public_repo: sg-01living
-          private_repo: sg-vault
-          master: SG-HOST-VIRTUAL-COMPUTE.md
-          host_modules: [compute, edge, storage, data, network, identity, deploy, observe, ai, commerce, tenancy, cells, executive, lifecycle, reliability, scoreboard, shell, capsule, registry, gate, doctor, resurrect]
-          engines: [forge, capsule, cell, microvm, gate, shell, identity, data, pulse, flow, mind, commerce, doctor, shield, resurrect, scoreboard, mirror]
-          drivers: [github, gitlab, forgejo, cloudflare, vps, kubernetes]
-          mirrors: { code: [github, gitlab, forgejo], edge: [cloudflare, vps], image: [ghcr, quay, private], data: [postgres-replica, s3-backup] }
-          api_standards: [openapi, oci, s3, postgres, oidc, webhooks]
-          deploy: { strategy: canary, canary_percent: 10, auto_rollback: true }
-          slo: { availability: 99.9, rto_minutes: 60, rpo_minutes: 15 }
-          rules: [one-version-only, exact-names, no-secrets, no-vault-leak, working-main, create-if-missing, safe-fix-only, midnight-correction, provider-exit-ready, mirror-before-disaster, signed-images, sbom, vuln-scan, canary, auto-rollback, backup-tested, sg-approve-prod]
-          """
-          bp=root/'sg.blueprint.yaml'
-          if bp.exists():
-              m=re.search(r'version:\s*(\d+)',bp.read_text()); v=int(m.group(1)) if m else 0
-              if v<12:
-                  bak=root/f'sg.blueprint.v{v}.bak.yaml'
-                  if not bak.exists(): bak.write_text(bp.read_text())
-                  bp.write_text(blueprint); report.append(f"upgraded blueprint v{v} -> v12")
-              else: report.append("kept blueprint v12+")
-          else:
-              bp.write_text(blueprint); report.append("created blueprint v12")
-          for m in modules:
-              make(f'src/host/{m}.js',f"export const {m} = {{ name: '{m}', status: 'active', owner: 'SG', grade: 'enterprise' }};\n")
-          make('os/kernel.md',"# SG-OS Kernel\nOwner: SG\nBlueprint + Forge + Policy + Identity.\nSide-by-side, sovereign if provider off.\nOpen standards: OpenAPI, OCI, S3, Postgres, OIDC.\n")
-          for e,role in engines.items():
-              make(f'os/engines/{e}.md',f"# SG Engine: {e}\nStatus: active\nOwner: SG\nRole: {role}\nStandard: open API\nRule: portable, elastic, resurrectable, no lock-in.\n")
-          for d,role in drivers.items():
-              make(f'os/drivers/{d}.md',f"# SG-OS Driver: {d}\nRole: {role}, replaceable adapter\nRule: SG-OS continues if {d} off.\nNo secrets in repo.\n")
-          make('os/mirrors.yaml',"code: [github, gitlab, forgejo]\nedge: [cloudflare, vps]\nimage: [ghcr, quay, private]\ndata: [postgres-replica, s3-backup]\ndns: [primary, secondary]\nsecret_ref: SG_MIRROR_URL\nrule: mirror before disaster\n")
-          make('os/failover.md',"# SG Failover\nGitHub off -> GitLab/Forgejo\nCloudflare off -> DNS to VPS Gate\nBoth off -> SG-OS sovereign cell\nTest monthly.\n")
-          make('os/api/openapi.yaml',"openapi: 3.0.3\ninfo:\n  title: SG-OS API\n  version: 12.0.0\npaths:\n  /health:\n    get:\n      summary: Health\n      responses:\n        '200': { description: OK }\n  /ready:\n    get:\n      summary: Ready\n      responses:\n        '200': { description: OK }\n")
-          make('os/engines.json',json.dumps({"os":"SG-OS","version":12,"engines":list(engines),"drivers":list(drivers),"sovereign":True},indent=2)+"\n")
-          host=root/'src/host.js'; text=host.read_text() if host.exists() else ""
-          for m in modules:
-              line=f"export * from './host/{m}.js';"
-              if line not in text:
-                  text+=("" if text.endswith("\n") or not text else "\n")+line+"\n"; report.append(f"added export {m}")
-          host.write_text(text)
-          pathlib.Path('forge-report.txt').write_text("\n".join(report)+"\n")
-          print("\n".join(report))
-          PY
-      - name: SG-OS gates
-        run: |
-          set -euo pipefail
-          grep -q "version: 12" sg.blueprint.yaml
-          python3 -m json.tool os/engines.json
-          test -f os/engines/mirror.md
-          for f in src/host/*.js src/host.js capsule/server.mjs doctor/healthcheck.mjs deploy/canary.mjs; do node --check "$f"; done
-          PORT=8080 node capsule/server.mjs & pid=$!
-          trap "kill $pid" EXIT
-          HEALTH_URL=http://127.0.0.1:8080/health node doctor/healthcheck.mjs
-          kill $pid; trap - EXIT
-          cat forge-report.txt >> "$GITHUB_STEP_SUMMARY"
-          echo "SG-OS V12 MIRROR GREEN" >> "$GITHUB_STEP_SUMMARY"
-          rm -f forge-report.txt
-      - name: Commit only if changed and green
-        run: |
-          git config user.name "SG-FORGE"
-          git config user.email "forge@sg.local"
-          git add .
-          git diff --cached --quiet && echo "No change. Already aligned." || { git commit -m "SG-OS V12 mirror engine"; git push; }
-      - name: Mirror code if secret present
+      - name: Mirror to GitLab
         env:
           SG_MIRROR_URL: ${{ secrets.SG_MIRROR_URL }}
         run: |
-          if [ -z "$SG_MIRROR_URL" ]; then
-            echo "mirror pending: SG_MIRROR_URL secret not set" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          git push --mirror "$SG_MIRROR_URL"
-          echo "mirror green: code copied to sovereign mirror" >> "$GITHUB_STEP_SUMMARY"
+          git push --force "$SG_MIRROR_URL" HEAD:main
+          echo "mirror green" >> "$GITHUB_STEP_SUMMARY"
