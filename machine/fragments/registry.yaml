@@ -1,0 +1,57 @@
+# Append-only fragment registry. Never delete an entry; add a new one to supersede.
+fragments:
+  - name: kiln
+    role: job-execution
+    install: machine/fragments/kiln/install.sh
+    proof: machine/fragments/kiln/proof.sh
+    proves: [job_vm_boots, forge_runs_in_vm]
+    status: active
+
+  - name: capsule-builder
+    role: vm-image
+    install: machine/fragments/capsule-builder/install.sh
+    proof: machine/fragments/capsule-builder/proof.sh
+    proves: [vm_qcow2_exists, capsule_health_200]
+    status: active
+
+  - name: dagu
+    role: orchestration
+    install: machine/fragments/dagu/install.sh
+    proof: machine/fragments/dagu/proof.sh
+    proves: [dag_scheduled, retries_configured]
+    status: active
+
+  - name: ndh
+    role: local-forge
+    install: machine/fragments/ndh/install.sh
+    proof: machine/fragments/ndh/proof.sh
+    proves: [forge_runs_offline]
+    status: active
+
+  - name: spero
+    role: remediation
+    install: machine/fragments/spero/install.sh
+    proof: machine/fragments/spero/proof.sh
+    proves: [probe_detects_failure, remediation_policy_loaded]
+    status: active
+
+  - name: mirror
+    role: backup-forge
+    install: machine/fragments/mirror/install.sh
+    proof: machine/fragments/mirror/proof.sh
+    proves: [mirror_head_matches, mirror_push_ok]
+    status: active
+
+  - name: wizard
+    role: agent-config
+    install: machine/fragments/wizard/install.sh
+    proof: machine/fragments/wizard/proof.sh
+    proves: [wizard_generates_config, wizard_dry_run_ok]
+    status: active
+
+  - name: metrics
+    role: slo-dora
+    install: machine/fragments/metrics/install.sh
+    proof: machine/fragments/metrics/proof.sh
+    proves: [slo_measured, dora_recorded]
+    status: active
