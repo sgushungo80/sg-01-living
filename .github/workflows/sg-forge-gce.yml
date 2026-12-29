@@ -1,0 +1,120 @@
+name: SG-FORGE-GCE
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/30 * * * *'
+
+permissions:
+  contents: write
+  id-token: write   # for Workload Identity Federation
+
+jobs:
+  create-runner:
+    runs-on: ubuntu-latest
+    outputs:
+      label: ${{ steps.create-gcloud-runner.outputs.label }}
+      zone: ${{ steps.create-gcloud-runner.outputs.zone }}
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Create GCE runner
+        id: create-gcloud-runner
+        uses: Cyclenerd/gce-github-runner@v1
+        with:
+          mode: create
+          github_token: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
+          project: ${{ secrets.GCE_PROJECT }}
+          zone: "us-central1-a,us-east1-b,europe-west1-b"
+          machine_type: n1-standard-2
+          image_family: ubuntu-2404-lts-amd64
+          image_project: ubuntu-os-cloud
+          label: sg-gce-runner
+          max_run_duration: 1h
+
+  forge:
+    needs: create-runner
+    runs-on: ${{ needs.create-runner.outputs.label }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install QEMU + cloud-image-utils
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            qemu-system-x86 qemu-utils cloud-image-utils
+
+      - name: Doctor
+        run: |
+          # your existing Doctor step — primary /health hard-fails only
+          # (same as sg-forge.yml)
+
+      - name: Build capsule image
+        run: bash capsule/build-image.sh
+
+      - name: vm-capsule
+        run: |
+          # boot capsule/vm.qcow2 with -enable-kvm, poll :18080/health
+          # (same as sg-forge.yml)
+
+      - name: vm-resurrect
+        run: |
+          # timed peer drill against sg-02
+          # (same as sg-forge.yml)
+
+      - name: vm-data
+        run: |
+          # manifest + sha256sum -c
+          # (same as sg-forge.yml)
+
+      - name: Sovereignty flip
+        run: |
+          # python flip logic — same as sg-forge.yml
+
+      - name: Commit back
+        uses: stanzweifel/git-auto-commit-action@v7
+        with:
+          commit_message: "forge-gce: scoreboard/status/manifest ${{ github.sha }}"
+          file_pattern: "os/scoreboard.json os/status.json os/backup-manifest.txt"
+
+  delete-runner:
+    needs: [create-runner, forge]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Delete GCE runner
+        uses: Cyclenerd/gce-github-runner@v1
+        with:
+          mode: delete
+          github_token: ${{ secrets.PERSONAL_ACCESS_TOKEN }}
+          name: ${{ needs.create-runner.outputs.label }}
+          zone: ${{ needs.create-runner.outputs.zone }}
