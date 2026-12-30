@@ -46,7 +46,7 @@ jobs:
           [ "$fail" = "1" ] && { echo "Primary /health failed" >&2; exit 1; }
           echo "Doctor green"
 
-      # ---------- LANE C: KVM enable (correct udev rule) ----------
+      # ---------- LANE C: KVM enable (verified pattern) ----------
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -63,100 +63,7 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends \
             qemu-system-x86 qemu-utils cloud-image-utils
 
-      # ---------- LANE C: write fresh build-image.sh (fixes seed bug) ----------
-      - name: Write capsule image builder
-        run: |
-          mkdir -p capsule
-          cat > capsule/build-image.sh <<'BUILDEOF'
-          #!/usr/bin/env bash
-          set -e
-          BASE_URL="https://cloud-images.ubuntu.com/noble/current/noble-server-cloudimg-amd64.img"
-          BASE_IMG="/tmp/noble-base.img"
-          OUT_IMG="capsule/vm.qcow2"
-          SEED_ISO="/tmp/capsule-seed.iso"
-          WORK="/tmp/capsule-build"
-          mkdir -p capsule "$WORK"
-
-          echo "==> Download base cloud image"
-          curl -fL --retry 3 -o "$BASE_IMG" "$BASE_URL"
-
-          echo "==> Convert to qcow2 and resize"
-          qemu-img convert -O qcow2 "$BASE_IMG" "$OUT_IMG"
-          qemu-img resize "$OUT_IMG" 4G
-
-          echo "==> Write cloud-init user-data"
-          cat > "$WORK/user-data" <<'CLOUDEOF'
-          #cloud-config
-          users:
-            - name: capsule
-              sudo: ALL=(ALL) NOPASSWD:ALL
-              shell: /bin/bash
-              lock_passwd: true
-          write_files:
-            - path: /usr/local/bin/capsule-server
-              permissions: '0755'
-              content: |
-                #!/usr/bin/env python3
-                import json
-                from datetime import datetime, timezone
-                from http.server import BaseHTTPRequestHandler, HTTPServer
-                def now(): return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-                class H(BaseHTTPRequestHandler):
-                    def _send(self, c, o):
-                        b = json.dumps(o).encode()
-                        self.send_response(c)
-                        self.send_header("Content-Type","application/json")
-                        self.send_header("Content-Length",str(len(b)))
-                        self.end_headers()
-                        self.wfile.write(b)
-                    def do_GET(self):
-                        if self.path == "/health":
-                            self._send(200, {"ok":True,"lane":"capsule","ts":now()})
-                        elif self.path == "/scoreboard":
-                            self._send(200, {"lane":"capsule","score":0,"gates":{"A":"green","B":"green","C":"living","D":"pending"},"ts":now()})
-                        else:
-                            self._send(404, {"error":"not_found"})
-                    def log_message(self,*a): return
-                if __name__ == "__main__":
-                    HTTPServer(("0.0.0.0",8080), H).serve_forever()
-            - path: /etc/systemd/system/capsule.service
-              permissions: '0644'
-              content: |
-                [Unit]
-                Description=Capsule health server
-                After=network.target
-                [Service]
-                ExecStart=/usr/local/bin/capsule-server
-                Restart=always
-                RestartSec=1
-                [Install]
-                WantedBy=multi-user.target
-          runcmd:
-            - systemctl daemon-reload
-            - systemctl enable --now capsule.service
-          CLOUDEOF
-
-          echo "instance-id: capsule-$(date +%s)" > "$WORK/meta-data"
-          echo "local-hostname: capsule" >> "$WORK/meta-data"
-
-          echo "==> Build seed ISO"
-          cloud-localds "$SEED_ISO" "$WORK/user-data" "$WORK/meta-data"
-
-          echo "==> Boot once with seed as CD-ROM (cloud-init NoCloud requires CD-ROM, not virtio)"
-          KVM_OPTS=""
-          [ -w /dev/kvm ] && KVM_OPTS="-enable-kvm -cpu host"
-          timeout 180 qemu-system-x86_64 -M q35 -m 1024 -smp 1 $KVM_OPTS \
-            -drive file="$OUT_IMG",format=qcow2,if=virtio \
-            -drive file="$SEED_ISO",media=cdrom,readonly=on \
-            -netdev user,id=n0 \
-            -device virtio-net-pci,netdev=n0 \
-            -nographic -serial mon:stdio > /tmp/capsule-bake.log 2>&1 || true
-
-          ls -lh "$OUT_IMG"
-          BUILDEOF
-          chmod +x capsule/build-image.sh
-
-      # ---------- LANE C: build capsule image ----------
+      # ---------- LANE C: build capsule image (script already in repo) ----------
       - name: Build capsule image
         run: bash capsule/build-image.sh
         continue-on-error: true
@@ -240,9 +147,6 @@ jobs:
         run: |
           mkdir -p worker
           cat > worker/shield.js <<'EOF'
-          // Shield middleware: auth on write routes, read routes public
-          // Import into worker main: import { shield } from './shield.js';
-          // Call at top of fetch: const blocked = shield(request, env); if (blocked) return blocked;
           const WRITE_METHODS = ['POST','PUT','PATCH','DELETE'];
           export function shield(request, env) {
             if (!WRITE_METHODS.includes(request.method)) return null;
@@ -350,12 +254,12 @@ jobs:
           print("sovereign_ready =", sb["sovereign_ready"])
           PY
 
-      # ---------- Commit back ----------
+      # ---------- Commit back (verified pattern) ----------
       - name: Commit back
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: "forge: lane c+d proof ${{ github.sha }}"
-          file_pattern: "os/scoreboard.json os/status.json os/backup-manifest.txt capsule/build-image.sh worker/shield.js public/dashboard.html commerce/config.json"
+          file_pattern: "os/scoreboard.json os/status.json os/backup-manifest.txt worker/shield.js public/dashboard.html commerce/config.json"
           commit_user_name: "sg-forge"
           commit_user_email: "sg-forge@users.noreply.github.com"
           skip_dirty_check: false
