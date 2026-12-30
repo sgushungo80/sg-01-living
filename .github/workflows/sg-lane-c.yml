@@ -14,6 +14,7 @@ jobs:
     env:
       PRIMARY: https://sg-living.gushungos1980.workers.dev
       PEER: https://sg-02.gushungos1980.workers.dev
+      KV_NAMESPACE_ID: 08570314be574509b88524e36093ae32
     steps:
       - uses: actions/checkout@v4
         with:
@@ -63,22 +64,52 @@ jobs:
           fi
           cat "$GITHUB_WORKSPACE/os/backup-manifest.txt" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Peer resurrect non-blocking
+      - name: Flip machines living on proof
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          LANE_C_OK: ${{ steps.lane_c.outputs.lane_c_ok }}
         run: |
           set -u
-          echo "## Peer" >> "$GITHUB_STEP_SUMMARY"
-          for path in /health /scoreboard; do
-            code=$(curl -sS --max-time 15 -o /dev/null -w "%{http_code}" "$PEER$path" 2>/dev/null || true)
-            echo "peer$path -> HTTP ${code:-000}" >> "$GITHUB_STEP_SUMMARY"
-            [ "${code:-000}" != "200" ] && echo "::warning::peer$path ${code:-000}"
-          done
-          exit 0
+          echo "## Flip Machines" >> "$GITHUB_STEP_SUMMARY"
+          peer_code=$(curl -sS --max-time 15 -o /dev/null -w "%{http_code}" "$PEER/health" 2>/dev/null || true)
+          peer_code="${peer_code:-000}"
+          echo "peer/health -> HTTP $peer_code lane_c_ok=$LANE_C_OK" >> "$GITHUB_STEP_SUMMARY"
+          curl -sS --max-time 15 "$PRIMARY/scoreboard" -o /tmp/scoreboard.json || true
+          python3 - "$LANE_C_OK" "$peer_code" <<'PY'
+          import json, sys, pathlib
+          lane_c = sys.argv[1] == "true"
+          peer = sys.argv[2] == "200"
+          sb = json.loads(pathlib.Path("/tmp/scoreboard.json").read_text())
+          vms = sb.setdefault("virtual_machines", {})
+          if lane_c and "vm-data" in vms:
+              vms["vm-data"]["actual"] = "living"
+          if peer and "vm-resurrect" in vms:
+              vms["vm-resurrect"]["actual"] = "living"
+          if lane_c and peer:
+              sb.setdefault("lanes", {})["C-sovereign"] = "data resurrect living capsule next"
+          pathlib.Path("os/scoreboard.json").write_text(json.dumps(sb, indent=2))
+          print("vm-data=", vms.get("vm-data", {}).get("actual"))
+          print("vm-resurrect=", vms.get("vm-resurrect", {}).get("actual"))
+          PY
+          if [ -z "${CF_API_TOKEN:-}" ] || [ -z "${CF_ACCOUNT_ID:-}" ]; then
+            echo "::warning::KV secrets missing, machines not flipped live" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          code=$(curl -sS --max-time 30 -X PUT \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/storage/kv/namespaces/${KV_NAMESPACE_ID}/values/scoreboard" \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data-binary @os/scoreboard.json \
+            -o /tmp/kv.json -w "%{http_code}" || true)
+          echo "kv_flip_http=${code:-000}" >> "$GITHUB_STEP_SUMMARY"
+          cat /tmp/kv.json >> "$GITHUB_STEP_SUMMARY" || true
 
       - name: Commit back only if changed
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
-          commit_message: "lane-c: backup manifest restore ${{ github.sha }}"
-          file_pattern: "os/lane-c.json os/backup-manifest.txt"
+          commit_message: "lane-c: machines data resurrect ${{ github.sha }}"
+          file_pattern: "os/lane-c.json os/backup-manifest.txt os/scoreboard.json"
           commit_user_name: "sg-forge"
           commit_user_email: "sg-forge@users.noreply.github.com"
           skip_dirty_check: false
