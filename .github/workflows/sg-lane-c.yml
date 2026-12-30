@@ -1,14 +1,84 @@
 name: SG-LANE-C
-on: [workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sg-lane-c
+  cancel-in-progress: false
 jobs:
   lane-c:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PRIMARY: https://sg-living.gushungos1980.workers.dev
+      PEER: https://sg-02.gushungos1980.workers.dev
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: {node-version: 20}
-      - run: node scripts/lane-c.mjs
-      - uses: actions/upload-artifact@v4
         with:
-          name: sg-lane-c-backup
-          path: backup/lane-c
+          fetch-depth: 0
+
+      - name: Doctor primary only hard fail
+        run: |
+          set -u
+          echo "## Lane C Doctor" >> "$GITHUB_STEP_SUMMARY"
+          code=$(curl -sS --max-time 15 -o /tmp/health.json -w "%{http_code}" "$PRIMARY/health" 2>/dev/null || true)
+          code="${code:-000}"
+          echo "primary/health -> HTTP $code" >> "$GITHUB_STEP_SUMMARY"
+          head -c 1000 /tmp/health.json >> "$GITHUB_STEP_SUMMARY" || true
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          [ "$code" = "429" ] && exit 0
+          [ "$code" != "200" ] && { echo "Primary health failed" >&2; exit 1; }
+          echo "Doctor green"
+
+      - name: Lane C backup manifest restore
+        id: lane_c
+        run: |
+          set -u
+          echo "## Lane C Backup Restore" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p os backup/lane-c backup/restore-proof
+          ts=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          printf '{"lane":"C","commit":"%s","ts":"%s"}\n' "${GITHUB_SHA}" "${ts}" > os/lane-c.json
+          files=$(find os -maxdepth 1 -name '*.json' -type f | sort)
+          if [ -z "$files" ]; then
+            echo "no os/*.json" >> "$GITHUB_STEP_SUMMARY"
+            echo "lane_c_ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          : > os/backup-manifest.txt
+          for f in $files; do sha256sum "$f" >> os/backup-manifest.txt; done
+          cp $files os/backup-manifest.txt backup/lane-c/
+          cp -r backup/lane-c/. backup/restore-proof/
+          cd backup/restore-proof
+          sed -i 's# os/# #g' backup-manifest.txt
+          if sha256sum -c backup-manifest.txt >/tmp/verify.txt 2>&1; then
+            echo "RESTORE_OK" >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/verify.txt >> "$GITHUB_STEP_SUMMARY"
+            echo "lane_c_ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::restore verify failed"
+            cat /tmp/verify.txt >> "$GITHUB_STEP_SUMMARY" || true
+            echo "lane_c_ok=false" >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_WORKSPACE/os/backup-manifest.txt" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Peer resurrect non-blocking
+        run: |
+          set -u
+          echo "## Peer" >> "$GITHUB_STEP_SUMMARY"
+          for path in /health /scoreboard; do
+            code=$(curl -sS --max-time 15 -o /dev/null -w "%{http_code}" "$PEER$path" 2>/dev/null || true)
+            echo "peer$path -> HTTP ${code:-000}" >> "$GITHUB_STEP_SUMMARY"
+            [ "${code:-000}" != "200" ] && echo "::warning::peer$path ${code:-000}"
+          done
+          exit 0
+
+      - name: Commit back only if changed
+        uses: stefanzweifel/git-auto-commit-action@v7
+        with:
+          commit_message: "lane-c: backup manifest restore ${{ github.sha }}"
+          file_pattern: "os/lane-c.json os/backup-manifest.txt"
+          commit_user_name: "sg-forge"
+          commit_user_email: "sg-forge@users.noreply.github.com"
+          skip_dirty_check: false
