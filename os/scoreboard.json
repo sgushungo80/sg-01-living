@@ -1,50 +1,180 @@
 {
-  "lane": "forge",
-  "score": 0,
-  "gates": {
-    "A": "green",
-    "B": "green",
-    "C": "pending",
-    "D": "red"
+  "scoreboard": true,
+  "os": "SG-OS",
+  "version": 11,
+  "runtime": "SG v20 AUTOMATED LIVE",
+  "owner": "SG",
+  "ok": true,
+  "cell": "sg-living",
+  "peer": "sg-02",
+  "agents": 20,
+  "tools": {
+    "brain": "SG-Brain",
+    "github": "SG-GitHub-Tool",
+    "teleport": "SG-Teleporter",
+    "rag": "SG-RAG-Memory",
+    "eval": "SG-Eval",
+    "cron": "SG-Cron-Heartbeat"
   },
-  "commit": "33ee87c297e39fed0f3691aef697bab15854a6e4",
-  "ts": "2026-12-28T16:35:23Z",
+  "heartbeat": {
+    "ok": true,
+    "runtime": "SG v20 AUTOMATED LIVE",
+    "cell": "sg-living",
+    "minute": 29977455,
+    "cron": "*/5 * * * *"
+  },
+  "template": "V3",
+  "achievement": "Gap-BorrowPattern-Template-VM-DoctorProof-Scoreboard",
+  "planes": {
+    "inside": [
+      "cloudflare-worker",
+      "kv",
+      "ai",
+      "github"
+    ],
+    "alongside": [
+      "sg-forge",
+      "sg-doctor",
+      "sg-scoreboard",
+      "sg-peer",
+      "gitlab-mirror",
+      "capsule"
+    ],
+    "sovereign": [
+      "sg-os",
+      "vm-templates",
+      "executive-shell",
+      "identity",
+      "data-backup"
+    ]
+  },
+  "lanes": {
+    "A-runtime": "vm-pulse living KV write-only-changed cache breaker",
+    "B-proof": "vm-observe living SLO DORA VM scoreboard",
+    "C-sovereign": "data resurrect living capsule next",
+    "D-enterprise": "shield shell commerce next"
+  },
   "virtual_machines": {
-    "vm-capsule": {
-      "desired": "running",
-      "cell": "sg-living",
-      "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "actual": "registered"
-    },
-    "vm-resurrect": {
-      "desired": "running",
-      "cell": "sg-living",
-      "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "actual": "living"
-    },
     "vm-data": {
       "desired": "running",
+      "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true,
-      "actual": "living"
+      "elastic": true
     },
-    "vm-templates": {
+    "vm-identity": {
       "desired": "running",
       "actual": "registered",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
       "elastic": true
+    },
+    "vm-gate": {
+      "desired": "running",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true
+    },
+    "vm-observe": {
+      "desired": "running",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true
+    },
+    "vm-shield": {
+      "desired": "running",
+      "actual": "registered",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true
+    },
+    "vm-resurrect": {
+      "desired": "running",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true
+    },
+    "vm-shell": {
+      "desired": "running",
+      "actual": "registered",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true
+    },
+    "vm-commerce": {
+      "desired": "running",
+      "actual": "registered",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true
+    },
+    "vm-capsule": {
+      "desired": "running",
+      "actual": "registered",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true
+    },
+    "vm-cell": {
+      "desired": "running",
+      "actual": "registered",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true
+    },
+    "vm-mind": {
+      "desired": "running",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true
+    },
+    "vm-pulse": {
+      "desired": "running",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "liquid": true,
+      "elastic": true
     }
   },
-  "mirror": {
-    "parity_ok": false
+  "slo": {
+    "target": 99.9,
+    "health": "/health",
+    "ready": "/ready",
+    "heartbeat": "/heartbeat",
+    "error_budget": "measured by doctor"
   },
-  "sovereign_ready": false
+  "dora": {
+    "deploy_frequency": "forge daily + worker deploy",
+    "lead_time": "commit-to-live",
+    "change_fail_rate": "gate blocks bad",
+    "recovery_time": "peer sg-02 resurrect"
+  },
+  "kv": {
+    "writes": 0,
+    "skipped": 0,
+    "reads": 1,
+    "cacheHits": 0,
+    "errors": 0
+  },
+  "breaker": {
+    "open": false,
+    "fails": 0
+  },
+  "uptime_ms": 1798647351955
 }
