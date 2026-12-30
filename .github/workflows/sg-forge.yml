@@ -53,6 +53,7 @@ jobs:
             | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          sudo udevadm settle || true
           if [ -w /dev/kvm ]; then echo "KVM=available" >> "$GITHUB_STEP_SUMMARY"; \
           else echo "KVM=unavailable (TCG fallback)" >> "$GITHUB_STEP_SUMMARY"; fi
 
@@ -142,80 +143,67 @@ jobs:
             echo "data_ok=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # ---------- LANE D: shield (auth on writes, reads public) ----------
+      # ---------- LANE D: shield (single-line JSON via printf, no HEREDOC) ----------
       - name: Lane D shield
         run: |
           mkdir -p worker
-          cat > worker/shield.js <<'EOF'
-          const WRITE_METHODS = ['POST','PUT','PATCH','DELETE'];
-          export function shield(request, env) {
-            if (!WRITE_METHODS.includes(request.method)) return null;
-            const auth = request.headers.get('Authorization') || '';
-            if (!auth.startsWith('Bearer ')) {
-              return new Response(JSON.stringify({ error: 'unauthorized' }), {
-                status: 401, headers: { 'Content-Type': 'application/json' }
-              });
-            }
-            const token = auth.slice(7);
-            if (token !== (env.SG_SHIELD_TOKEN || '')) {
-              return new Response(JSON.stringify({ error: 'forbidden' }), {
-                status: 403, headers: { 'Content-Type': 'application/json' }
-              });
-            }
-            return null;
-          }
-          EOF
+          printf '%s\n' \
+            "const WRITE_METHODS = ['POST','PUT','PATCH','DELETE'];" \
+            "export function shield(request, env) {" \
+            "  if (!WRITE_METHODS.includes(request.method)) return null;" \
+            "  const auth = request.headers.get('Authorization') || '';" \
+            "  if (!auth.startsWith('Bearer ')) {" \
+            "    return new Response(JSON.stringify({ error: 'unauthorized' }), {" \
+            "      status: 401, headers: { 'Content-Type': 'application/json' }" \
+            "    });" \
+            "  }" \
+            "  const token = auth.slice(7);" \
+            "  if (token !== (env.SG_SHIELD_TOKEN || '')) {" \
+            "    return new Response(JSON.stringify({ error: 'forbidden' }), {" \
+            "      status: 403, headers: { 'Content-Type': 'application/json' }" \
+            "    });" \
+            "  }" \
+            "  return null;" \
+            "}" > worker/shield.js
 
-      # ---------- LANE D: shell (dashboard html) ----------
+      # ---------- LANE D: shell (dashboard html via printf) ----------
       - name: Lane D shell
         run: |
           mkdir -p public
-          cat > public/dashboard.html <<'EOF'
-          <!doctype html>
-          <html><head><title>SG Dashboard</title><meta charset="utf-8">
-          <style>
-          body{font-family:monospace;background:#0a0a0a;color:#0f0;padding:20px}
-          .green{color:#0f0}.yellow{color:#ff0}.vm{display:inline-block;margin:4px;padding:4px 8px;border:1px solid currentColor;border-radius:4px}
-          </style></head>
-          <body>
-          <h1>SG DASHBOARD</h1>
-          <div id="status">Loading...</div>
-          <h2>Lanes</h2><div id="lanes"></div>
-          <h2>Virtual Machines</h2><div id="vms"></div>
-          <script>
-          async function refresh(){
-            try{
-              const r=await fetch('https://sg-living.gushungos1980.workers.dev/scoreboard');
-              const d=await r.json();
-              document.getElementById('status').textContent =
-                'heartbeat minute=' + (d.heartbeat?.minute||'?') + ' runtime=' + (d.runtime||'?');
-              let lh='';
-              if(d.lanes) for(const [k,v] of Object.entries(d.lanes)) lh+='<div>'+k+': '+v+'</div>';
-              document.getElementById('lanes').innerHTML=lh;
-              let vh='';
-              if(d.virtual_machines) for(const [n,vm] of Object.entries(d.virtual_machines)){
-                const cls=vm.actual==='living'?'green':'yellow';
-                vh+='<span class="vm '+cls+'">'+n+': '+vm.actual+'</span>';
-              }
-              document.getElementById('vms').innerHTML=vh;
-            }catch(e){document.getElementById('status').textContent='Error: '+e.message;}
-          }
-          refresh(); setInterval(refresh,30000);
-          </script></body></html>
-          EOF
+          printf '%s\n' \
+            '<!doctype html>' \
+            '<html><head><title>SG Dashboard</title><meta charset="utf-8">' \
+            '<style>body{font-family:monospace;background:#0a0a0a;color:#0f0;padding:20px}' \
+            '.green{color:#0f0}.yellow{color:#ff0}.vm{display:inline-block;margin:4px;padding:4px 8px;border:1px solid currentColor;border-radius:4px}</style></head>' \
+            '<body><h1>SG DASHBOARD</h1>' \
+            '<div id="status">Loading...</div>' \
+            '<h2>Lanes</h2><div id="lanes"></div>' \
+            '<h2>Virtual Machines</h2><div id="vms"></div>' \
+            '<script>' \
+            'async function refresh(){' \
+            'try{const r=await fetch("https://sg-living.gushungos1980.workers.dev/scoreboard");' \
+            'const d=await r.json();' \
+            'document.getElementById("status").textContent="heartbeat minute="+(d.heartbeat?.minute||"?")+" runtime="+(d.runtime||"?");' \
+            'let lh="";if(d.lanes)for(const[k,v]of Object.entries(d.lanes))lh+="<div>"+k+": "+v+"</div>";' \
+            'document.getElementById("lanes").innerHTML=lh;' \
+            'let vh="";if(d.virtual_machines)for(const[n,vm]of Object.entries(d.virtual_machines)){const cls=vm.actual==="living"?"green":"yellow";vh+="<span class=\\"vm "+cls+"\\">"+n+": "+vm.actual+"</span>";}' \
+            'document.getElementById("vms").innerHTML=vh;' \
+            '}catch(e){document.getElementById("status").textContent="Error: "+e.message;}' \
+            '}' \
+            'refresh();setInterval(refresh,30000);' \
+            '</script></body></html>' > public/dashboard.html
 
-      # ---------- LANE D: commerce stub (disabled) ----------
+      # ---------- LANE D: commerce stub (single-line JSON via printf) ----------
       - name: Lane D commerce
         run: |
           mkdir -p commerce
-          cat > commerce/config.json <<'EOF'
-          {
-            "enabled": false,
-            "product": {"name": "SG API Access", "price": 0, "currency": "USD", "payment_link": "placeholder"},
-            "api_keys": {"issuance": "stub", "enabled": false},
-            "note": "Disabled by default. Enable only after shield is green."
-          }
-          EOF
+          printf '%s\n' \
+            '{' \
+            '  "enabled": false,' \
+            '  "product": {"name": "SG API Access", "price": 0, "currency": "USD", "payment_link": "placeholder"},' \
+            '  "api_keys": {"issuance": "stub", "enabled": false},' \
+            '  "note": "Disabled by default. Enable only after shield is green."' \
+            '}' > commerce/config.json
 
       # ---------- Sovereignty flip ----------
       - name: Sovereignty flip
