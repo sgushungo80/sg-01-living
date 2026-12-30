@@ -1,4 +1,4 @@
-const V="SG v20 AUTOMATED LIVE";
+// SG fix                                                                                                            const V="SG v20 AUTOMATED LIVE";
 const mem=new Map(),cache=new Map(),vectors=[],rate=new Map();
 const kvStats={writes:0,skipped:0,reads:0,cacheHits:0,errors:0};
 const started=Date.now();
@@ -42,6 +42,15 @@ function observe(){
  dora:{deploy_frequency:"forge daily + worker deploy",lead_time:"commit-to-live",change_fail_rate:"gate blocks bad",recovery_time:"peer sg-02 resurrect"},
  kv:kvStats,breaker:{open:breaker.open,fails:breaker.fails},uptime_ms:Date.now()-started};
 }
+async function observeLive(env){
+ const base=observe();
+ try{
+  const kv=await load(env,"scoreboard");
+  if(kv&&kv.virtual_machines)base.virtual_machines=kv.virtual_machines;
+  if(kv&&kv.lanes)base.lanes=kv.lanes;
+ }catch(e){kvStats.errors++}
+ return base;
+}
 const agents={
  planner:new Agent("SG-Planner-ReAct",async t=>({thought:"understand>plan>act>reflect",plan:["route","council","brain","build","perfection","github","teleport","release"]})),
  reflector:new Agent("SG-Reflector",async t=>({reflection:"score "+t.score,improve:t.score>=100?"ship":"retry"})),
@@ -72,7 +81,7 @@ async function teleport(env,from,to,state){
 function json(x,s=200){return new Response(JSON.stringify(x,null,2),{status:s,headers:{"content-type":"application/json","cache-control":"no-store"}})}
 async function status(env){
  const heart=await load(env,"heartbeat");
- return{os:"SG-OS",version:11,runtime:V,owner:"SG",ok:true,cell:"sg-living",peer:"sg-02",agents:Object.keys(agents).length,tools,heartbeat:heart||null,...observe()};
+ return{os:"SG-OS",version:11,runtime:V,owner:"SG",ok:true,cell:"sg-living",peer:"sg-02",agents:Object.keys(agents).length,tools,heartbeat:heart||null,...await observeLive(env)};
 }
 async function runMachine(env,prompt){
  const ctx=[];await bus.emit("run:"+prompt);
@@ -87,7 +96,7 @@ async function runMachine(env,prompt){
  await save(env,"artifact:"+id,{id,prompt,html,score,at:Date.now()});
  await save(env,"last-run",{id,prompt,score,gate:score>=90?"SHIP":"HOLD"});
  const tp=await teleport(env,"sg-living","sg-02",{id,score});
- return{runtime:V,id,prompt,brain:b,rag:rag(prompt),score,gate:score>=90?"SHIP":"HOLD",github:gh,teleport:tp,agents:ctx,observe:observe()};
+ return{runtime:V,id,prompt,brain:b,rag:rag(prompt),score,gate:score>=90?"SHIP":"HOLD",github:gh,teleport:tp,agents:ctx,observe:await observeLive(env)};
 }
 export default{
  async fetch(req,env,ctx){
@@ -100,8 +109,8 @@ export default{
    if(p==="/scoreboard")return json({scoreboard:true,...await status(env)});
    if(p==="/health")return json({ok:true,runtime:V,cell:"sg-living"});
    if(p==="/ready")return json({ready:true,runtime:V,kv:!!(env&&env.SG_KV),ai:!!(env&&env.AI),peer:!!(env&&env.SG_PEER)});
-   if(p==="/heartbeat"){const h={ok:true,runtime:V,cell:"sg-living",minute:Math.floor(now/60000)};const w=await save(env,"heartbeat",h);return json({...h,kv_write:w,kv:kvStats})}
-   if(p==="/machine")return json({machine:"SG",agents:Object.fromEntries(Object.entries(agents).map(([k,a])=>[k,a.state])),tools,...observe()});
+   if(p==="/heartbeat"){const h={ok:true,runtime:V,cell:"sg-living",minute:Math.floor(now/60000),cron:"*/5 * * * *"};const w=await save(env,"heartbeat",h);return json({...h,kv_write:w,kv:kvStats})}
+   if(p==="/machine")return json({machine:"SG",agents:Object.fromEntries(Object.entries(agents).map(([k,a])=>[k,a.state])),tools,...await observeLive(env)});
    if(p==="/run"){const prompt=u.searchParams.get("prompt")||u.searchParams.get("q")||"SG facility";return json(await runMachine(env,prompt))}
    if(p==="/teleport")return json(await teleport(env,"sg-living","sg-02",{runtime:V}));
    if(p.startsWith("/artifact/")){const a=await load(env,"artifact:"+p.split("/")[2]);return a?new Response(a.html,{headers:{"content-type":"text/html"}}):json({error:"not found"},404)}
@@ -109,7 +118,7 @@ export default{
   }catch(e){return json({error:String(e),runtime:V},500)}
  },
  async scheduled(event,env,ctx){
-  const h={ok:true,runtime:V,cell:"sg-living",minute:Math.floor(Date.now()/60000),cron:event.cron};
+  const h={ok:true,runtime:V,cell:"sg-living",minute:Math.floor(Date.now()/60000),cron:"*/5 * * * *"};
   ctx.waitUntil(save(env,"heartbeat",h));
  }
 };
