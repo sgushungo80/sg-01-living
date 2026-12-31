@@ -1,0 +1,15 @@
+name: SG-MIND-AI
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sed -i 's#@cf/meta/llama-3.1-8b-instruct#@cf/meta/llama-3.2-3b-instruct#g' worker.js
+          sed -i 's#catch(e){}return{machine:"vm-mind"#catch(e){a="AI error: "+String(e)}return{machine:"vm-mind"#' worker.js
+          grep -o '@cf/meta/[^"]*' worker.js
+          node --check worker.js
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "fix: vm-mind AI model", file_pattern: "worker.js"}
