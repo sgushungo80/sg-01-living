@@ -1,0 +1,31 @@
+name: SG-STORAGE
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re,sys
+          p=pathlib.Path("worker.js");s=p.read_text()
+          if "startsWith('/storage/')" not in s:
+              s,n=re.subn(r"(if\(p\.startsWith\('/jobs/'\)\)[^\n;]*;)",r"\1if(p.startsWith('/storage/'))return json(await storage(env,p,u));",s,count=1)
+              if n==0: sys.exit("HOOK NOT FOUND")
+          if "async function storage" not in s:
+              s+='''
+          async function storage(env,p,u){
+           const key=u.searchParams.get("key")||"hello.txt";
+           if(p==="/storage/put"){const value=u.searchParams.get("value")||"";const old=await load(env,"obj:"+key);const obj={key,value,version:(old?.version||0)+1,size:value.length,updated:new Date().toISOString(),audit:[...(old?.audit||[]),{at:new Date().toISOString(),event:"put"}]};await save(env,"obj:"+key,obj);const idx=await load(env,"obj:index")||[];if(!idx.includes(key))idx.unshift(key);await save(env,"obj:index",idx.slice(0,100));return{machine:"vm-data",standard:"SG-ENTERPRISE-v1",object:obj}}
+           if(p==="/storage/get"){const obj=await load(env,"obj:"+key);return obj?{machine:"vm-data",object:obj}:{error:"object not found",key}}
+           if(p==="/storage/list"){const idx=await load(env,"obj:index")||[];return{machine:"vm-data",count:idx.length,keys:idx}}
+           if(p==="/storage/delete"){const obj=await load(env,"obj:"+key);if(obj){obj.deleted=true;obj.audit.push({at:new Date().toISOString(),event:"delete"});await save(env,"obj:"+key,obj)}return{machine:"vm-data",deleted:key}}
+           return{error:"unknown storage route"}}
+          '''
+          s=re.sub(r'SG v\d+[^"]*','SG v30 ENTERPRISE STORAGE',s,count=1)
+          p.write_text(s)
+          PY
+          node --check worker.js && grep -n "storage/" worker.js | head
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "feat: enterprise storage v30", file_pattern: "worker.js"}
