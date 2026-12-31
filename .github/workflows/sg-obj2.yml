@@ -1,0 +1,20 @@
+name: SG-OBJ2
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path("worker.js");s=p.read_text()
+          s=s.replace("async function storage(env,p,u){const a=p.split","async function objStore(env,p,u){const a=p.split")
+          s=s.replace("if(p.startsWith('/obj/'))return json(await storage(env,p,u));","if(p.startsWith('/obj/'))return json(await objStore(env,p,u));")
+          s=re.sub(r'SG v\d+[^"]*','SG v39 OBJSTORE',s,count=1)
+          p.write_text(s);print("objStore" in s)
+          PY
+          node --check worker.js && grep -n objStore worker.js
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "fix: objStore v39", file_pattern: "worker.js"}
