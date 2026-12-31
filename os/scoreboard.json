@@ -1,180 +1,239 @@
 {
-  "scoreboard": true,
   "os": "SG-OS",
-  "version": 11,
-  "runtime": "SG v20 AUTOMATED LIVE",
-  "owner": "SG",
+  "version": 12,
+  "runtime": "SG v21 VMS LIVING",
   "ok": true,
   "cell": "sg-living",
   "peer": "sg-02",
   "agents": 20,
-  "tools": {
-    "brain": "SG-Brain",
-    "github": "SG-GitHub-Tool",
-    "teleport": "SG-Teleporter",
-    "rag": "SG-RAG-Memory",
-    "eval": "SG-Eval",
-    "cron": "SG-Cron-Heartbeat"
-  },
   "heartbeat": {
     "ok": true,
-    "runtime": "SG v20 AUTOMATED LIVE",
-    "cell": "sg-living",
-    "minute": 29978320,
-    "cron": "*/5 * * * *"
-  },
-  "template": "V3",
-  "achievement": "Gap-BorrowPattern-Template-VM-DoctorProof-Scoreboard",
-  "planes": {
-    "inside": [
-      "cloudflare-worker",
-      "kv",
-      "ai",
-      "github"
-    ],
-    "alongside": [
-      "sg-forge",
-      "sg-doctor",
-      "sg-scoreboard",
-      "sg-peer",
-      "gitlab-mirror",
-      "capsule"
-    ],
-    "sovereign": [
-      "sg-os",
-      "vm-templates",
-      "executive-shell",
-      "identity",
-      "data-backup"
-    ]
-  },
-  "lanes": {
-    "A-runtime": "vm-pulse living KV write-only-changed cache breaker",
-    "B-proof": "vm-observe living SLO DORA VM scoreboard",
-    "C-sovereign": "data resurrect living capsule next",
-    "D-enterprise": "shield shell commerce next"
+    "runtime": "SG v21 VMS LIVING",
+    "minute": 29978330
   },
   "virtual_machines": {
     "vm-data": {
+      "name": "vm-data",
+      "role": "store backup restore",
       "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true
+      "elastic": true,
+      "ticks": 3,
+      "last_tick": "2026-12-31T06:50:12.974Z",
+      "state": "ready",
+      "routes": [
+        "/vm/vm-data",
+        "/vm/vm-data/tick",
+        "/vm/vm-data/health"
+      ]
     },
     "vm-identity": {
+      "name": "vm-identity",
+      "role": "owner keys trust",
       "desired": "running",
-      "actual": "registered",
+      "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true
+      "elastic": true,
+      "ticks": 4,
+      "last_tick": "2026-12-31T06:50:13.066Z",
+      "state": "ready",
+      "routes": [
+        "/vm/vm-identity",
+        "/vm/vm-identity/tick",
+        "/vm/vm-identity/health"
+      ]
     },
     "vm-gate": {
+      "name": "vm-gate",
+      "role": "allow block deploy",
       "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true
+      "elastic": true,
+      "ticks": 3,
+      "last_tick": "2026-12-31T06:50:13.129Z",
+      "state": "ready",
+      "routes": [
+        "/vm/vm-gate",
+        "/vm/vm-gate/tick",
+        "/vm/vm-gate/health"
+      ]
     },
     "vm-observe": {
+      "name": "vm-observe",
+      "role": "health slo dora",
       "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true
+      "elastic": true,
+      "ticks": 3,
+      "last_tick": "2026-12-31T06:50:13.198Z",
+      "state": "ready",
+      "routes": [
+        "/vm/vm-observe",
+        "/vm/vm-observe/tick",
+        "/vm/vm-observe/health"
+      ]
     },
     "vm-shield": {
+      "name": "vm-shield",
+      "role": "security rate-limit audit",
       "desired": "running",
-      "actual": "registered",
+      "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true
+      "elastic": true,
+      "ticks": 3,
+      "last_tick": "2026-12-31T06:50:13.256Z",
+      "state": "ready",
+      "routes": [
+        "/vm/vm-shield",
+        "/vm/vm-shield/tick",
+        "/vm/vm-shield/health"
+      ]
     },
     "vm-resurrect": {
+      "name": "vm-resurrect",
+      "role": "peer recovery restart",
       "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true
+      "elastic": true,
+      "ticks": 3,
+      "last_tick": "2026-12-31T06:50:13.290Z",
+      "state": "ready",
+      "routes": [
+        "/vm/vm-resurrect",
+        "/vm/vm-resurrect/tick",
+        "/vm/vm-resurrect/health"
+      ]
     },
     "vm-shell": {
+      "name": "vm-shell",
+      "role": "commands tools exec",
       "desired": "running",
-      "actual": "registered",
+      "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true
+      "elastic": true,
+      "ticks": 3,
+      "last_tick": "2026-12-31T06:50:13.367Z",
+      "state": "ready",
+      "routes": [
+        "/vm/vm-shell",
+        "/vm/vm-shell/tick",
+        "/vm/vm-shell/health"
+      ]
     },
     "vm-commerce": {
+      "name": "vm-commerce",
+      "role": "products orders payments",
       "desired": "running",
-      "actual": "registered",
+      "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true
+      "elastic": true,
+      "ticks": 3,
+      "last_tick": "2026-12-31T06:50:13.471Z",
+      "state": "ready",
+      "routes": [
+        "/vm/vm-commerce",
+        "/vm/vm-commerce/tick",
+        "/vm/vm-commerce/health"
+      ]
     },
     "vm-capsule": {
+      "name": "vm-capsule",
+      "role": "portable export import",
       "desired": "running",
-      "actual": "registered",
+      "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true
+      "elastic": true,
+      "ticks": 3,
+      "last_tick": "2026-12-31T06:50:13.565Z",
+      "state": "ready",
+      "routes": [
+        "/vm/vm-capsule",
+        "/vm/vm-capsule/tick",
+        "/vm/vm-capsule/health"
+      ]
     },
     "vm-cell": {
+      "name": "vm-cell",
+      "role": "cell peer routing",
       "desired": "running",
-      "actual": "registered",
+      "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true
+      "elastic": true,
+      "ticks": 3,
+      "last_tick": "2026-12-31T06:50:13.624Z",
+      "state": "ready",
+      "routes": [
+        "/vm/vm-cell",
+        "/vm/vm-cell/tick",
+        "/vm/vm-cell/health"
+      ]
     },
     "vm-mind": {
+      "name": "vm-mind",
+      "role": "ai brain decisions",
       "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true
+      "elastic": true,
+      "ticks": 3,
+      "last_tick": "2026-12-31T06:50:13.688Z",
+      "state": "ready",
+      "routes": [
+        "/vm/vm-mind",
+        "/vm/vm-mind/tick",
+        "/vm/vm-mind/health"
+      ]
     },
     "vm-pulse": {
+      "name": "vm-pulse",
+      "role": "heartbeat cron tick",
       "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
       "liquid": true,
-      "elastic": true
+      "elastic": true,
+      "ticks": 2,
+      "last_tick": "2026-12-31T06:50:13.900Z",
+      "state": "ready",
+      "routes": [
+        "/vm/vm-pulse",
+        "/vm/vm-pulse/tick",
+        "/vm/vm-pulse/health"
+      ]
     }
   },
-  "slo": {
-    "target": 99.9,
-    "health": "/health",
-    "ready": "/ready",
-    "heartbeat": "/heartbeat",
-    "error_budget": "measured by doctor"
+  "lanes": {
+    "A-runtime": "all 12 VMs living machines",
+    "B-proof": "/vms /vm/:name/health",
+    "C-sovereign": "data resurrect living capsule next",
+    "D-enterprise": "identity shield shell commerce living"
   },
-  "dora": {
-    "deploy_frequency": "forge daily + worker deploy",
-    "lead_time": "commit-to-live",
-    "change_fail_rate": "gate blocks bad",
-    "recovery_time": "peer sg-02 resurrect"
-  },
-  "kv": {
-    "writes": 0,
-    "skipped": 0,
-    "reads": 2,
-    "cacheHits": 0,
-    "errors": 0
-  },
-  "breaker": {
-    "open": false,
-    "fails": 0
-  },
-  "uptime_ms": 1798699270368
+  "uptime_ms": 1798699901978
 }
