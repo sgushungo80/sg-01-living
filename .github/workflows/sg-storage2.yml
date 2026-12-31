@@ -1,0 +1,29 @@
+name: SG-STORAGE
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re,sys
+          p=pathlib.Path("worker.js");s=p.read_text()
+          if "startsWith('/storage/')" not in s:
+              s,n=re.subn(r"(if\(p\.startsWith\('/queue/'\)\)[^;]*;)",r"\1if(p.startsWith('/storage/'))return json(await storage(env,p,u));",s,count=1)
+              if n==0: sys.exit("HOOK NOT FOUND")
+          if "async function storage" not in s:
+              s+='''
+          async function storage(env,p,u){const a=p.split("/").filter(Boolean);const bucket=a[2]||"default";const key=a[3]||"file.txt";
+           if(p.startsWith("/storage/put")){const content=decodeURIComponent(a.slice(4).join("/")||"empty");const old=await load(env,"obj:"+bucket+":"+key);const rec={bucket,key,content,size:content.length,version:(old?.version||0)+1,updated:new Date().toISOString(),standard:"SG-ENTERPRISE-v1"};await save(env,"obj:"+bucket+":"+key,rec);const idx=await load(env,"obj:index:"+bucket)||[];if(!idx.includes(key))idx.unshift(key);await save(env,"obj:index:"+bucket,idx.slice(0,100));return{machine:"vm-storage",object:rec}}
+           if(p.startsWith("/storage/get")){const rec=await load(env,"obj:"+bucket+":"+key);return rec?{machine:"vm-storage",object:rec}:{error:"object not found"}}
+           if(p.startsWith("/storage/list")){const idx=await load(env,"obj:index:"+bucket)||[];return{machine:"vm-storage",bucket,count:idx.length,keys:idx}}
+           return{error:"unknown storage route"}}
+          '''
+          s=re.sub(r'SG v\d+[^"]*','SG v37 ENTERPRISE STORAGE',s,count=1)
+          p.write_text(s)
+          PY
+          node --check worker.js && grep -n "storage/" worker.js | head
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "feat: enterprise storage v37", file_pattern: "worker.js"}
