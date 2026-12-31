@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "runtime": "SG v42 OBJSTORE FULL",
+  "runtime": "SG v43 OBJSTORE FULL",
   "path": "/scoreboard",
   "virtual_machines": {},
   "lanes": {
