@@ -1,239 +1,133 @@
 {
   "os": "SG-OS",
-  "version": 12,
-  "runtime": "SG v21 VMS LIVING",
+  "version": 13,
+  "runtime": "SG v22 VM JOBS",
   "ok": true,
   "cell": "sg-living",
   "peer": "sg-02",
-  "agents": 20,
-  "heartbeat": {
-    "ok": true,
-    "runtime": "SG v21 VMS LIVING",
-    "minute": 29978330
-  },
   "virtual_machines": {
     "vm-data": {
       "name": "vm-data",
       "role": "store backup restore",
-      "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "ticks": 3,
-      "last_tick": "2026-12-31T06:50:12.974Z",
-      "state": "ready",
-      "routes": [
-        "/vm/vm-data",
-        "/vm/vm-data/tick",
-        "/vm/vm-data/health"
-      ]
+      "ticks": 5,
+      "last_tick": "2026-12-31T06:55:12.997Z",
+      "state": "ready"
     },
     "vm-identity": {
       "name": "vm-identity",
       "role": "owner keys trust",
-      "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "ticks": 4,
-      "last_tick": "2026-12-31T06:50:13.066Z",
-      "state": "ready",
-      "routes": [
-        "/vm/vm-identity",
-        "/vm/vm-identity/tick",
-        "/vm/vm-identity/health"
-      ]
+      "ticks": 6,
+      "last_tick": "2026-12-31T06:55:13.193Z",
+      "state": "ready"
     },
     "vm-gate": {
       "name": "vm-gate",
       "role": "allow block deploy",
-      "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "ticks": 3,
-      "last_tick": "2026-12-31T06:50:13.129Z",
-      "state": "ready",
-      "routes": [
-        "/vm/vm-gate",
-        "/vm/vm-gate/tick",
-        "/vm/vm-gate/health"
-      ]
+      "ticks": 5,
+      "last_tick": "2026-12-31T06:55:13.362Z",
+      "state": "ready"
     },
     "vm-observe": {
       "name": "vm-observe",
       "role": "health slo dora",
-      "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "ticks": 3,
-      "last_tick": "2026-12-31T06:50:13.198Z",
-      "state": "ready",
-      "routes": [
-        "/vm/vm-observe",
-        "/vm/vm-observe/tick",
-        "/vm/vm-observe/health"
-      ]
+      "ticks": 5,
+      "last_tick": "2026-12-31T06:55:13.526Z",
+      "state": "ready"
     },
     "vm-shield": {
       "name": "vm-shield",
       "role": "security rate-limit audit",
-      "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "ticks": 3,
-      "last_tick": "2026-12-31T06:50:13.256Z",
-      "state": "ready",
-      "routes": [
-        "/vm/vm-shield",
-        "/vm/vm-shield/tick",
-        "/vm/vm-shield/health"
-      ]
+      "ticks": 5,
+      "last_tick": "2026-12-31T06:55:13.689Z",
+      "state": "ready"
     },
     "vm-resurrect": {
       "name": "vm-resurrect",
       "role": "peer recovery restart",
-      "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "ticks": 3,
-      "last_tick": "2026-12-31T06:50:13.290Z",
-      "state": "ready",
-      "routes": [
-        "/vm/vm-resurrect",
-        "/vm/vm-resurrect/tick",
-        "/vm/vm-resurrect/health"
-      ]
+      "ticks": 5,
+      "last_tick": "2026-12-31T06:55:13.833Z",
+      "state": "ready"
     },
     "vm-shell": {
       "name": "vm-shell",
       "role": "commands tools exec",
-      "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "ticks": 3,
-      "last_tick": "2026-12-31T06:50:13.367Z",
-      "state": "ready",
-      "routes": [
-        "/vm/vm-shell",
-        "/vm/vm-shell/tick",
-        "/vm/vm-shell/health"
-      ]
+      "ticks": 5,
+      "last_tick": "2026-12-31T06:55:14.003Z",
+      "state": "ready"
     },
     "vm-commerce": {
       "name": "vm-commerce",
       "role": "products orders payments",
-      "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "ticks": 3,
-      "last_tick": "2026-12-31T06:50:13.471Z",
-      "state": "ready",
-      "routes": [
-        "/vm/vm-commerce",
-        "/vm/vm-commerce/tick",
-        "/vm/vm-commerce/health"
-      ]
+      "ticks": 5,
+      "last_tick": "2026-12-31T06:55:14.207Z",
+      "state": "ready"
     },
     "vm-capsule": {
       "name": "vm-capsule",
       "role": "portable export import",
-      "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "ticks": 3,
-      "last_tick": "2026-12-31T06:50:13.565Z",
-      "state": "ready",
-      "routes": [
-        "/vm/vm-capsule",
-        "/vm/vm-capsule/tick",
-        "/vm/vm-capsule/health"
-      ]
+      "ticks": 5,
+      "last_tick": "2026-12-31T06:55:14.401Z",
+      "state": "ready"
     },
     "vm-cell": {
       "name": "vm-cell",
       "role": "cell peer routing",
-      "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "ticks": 3,
-      "last_tick": "2026-12-31T06:50:13.624Z",
-      "state": "ready",
-      "routes": [
-        "/vm/vm-cell",
-        "/vm/vm-cell/tick",
-        "/vm/vm-cell/health"
-      ]
+      "ticks": 5,
+      "last_tick": "2026-12-31T06:55:14.566Z",
+      "state": "ready"
     },
     "vm-mind": {
       "name": "vm-mind",
       "role": "ai brain decisions",
-      "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "ticks": 3,
-      "last_tick": "2026-12-31T06:50:13.688Z",
-      "state": "ready",
-      "routes": [
-        "/vm/vm-mind",
-        "/vm/vm-mind/tick",
-        "/vm/vm-mind/health"
-      ]
+      "ticks": 5,
+      "last_tick": "2026-12-31T06:55:14.732Z",
+      "state": "ready"
     },
     "vm-pulse": {
       "name": "vm-pulse",
       "role": "heartbeat cron tick",
-      "desired": "running",
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "liquid": true,
-      "elastic": true,
-      "ticks": 2,
-      "last_tick": "2026-12-31T06:50:13.900Z",
-      "state": "ready",
-      "routes": [
-        "/vm/vm-pulse",
-        "/vm/vm-pulse/tick",
-        "/vm/vm-pulse/health"
-      ]
+      "ticks": 4,
+      "last_tick": "2026-12-31T06:55:14.933Z",
+      "state": "ready"
     }
   },
   "lanes": {
-    "A-runtime": "all 12 VMs living machines",
-    "B-proof": "/vms /vm/:name/health",
-    "C-sovereign": "data resurrect living capsule next",
-    "D-enterprise": "identity shield shell commerce living"
-  },
-  "uptime_ms": 1798699901978
+    "C-sovereign": "data resurrect living capsule next"
+  }
 }
