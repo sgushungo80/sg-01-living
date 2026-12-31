@@ -1,0 +1,13 @@
+name: SG-INSPECT2
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          grep -n "function storage\|function objStore\|objStore(env\|SG_KV\|env\." worker.js | head -80 > inspect.txt
+          cat inspect.txt
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "inspect", file_pattern: "inspect.txt"}
