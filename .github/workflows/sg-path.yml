@@ -1,0 +1,25 @@
+name: SG-PATH
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path("worker.js");s=p.read_text()
+          s=s.replace("await compute(env,p,u)","await computePath(env,p,u)")
+          s=s.replace("await storage(env,p,u)","await storagePath(env,p,u)")
+          if "async function storagePath" not in s:
+              s+='''
+          async function storagePath(env,p,u){const a=p.split("/").filter(Boolean);if(a[2])u.searchParams.set("key",decodeURIComponent(a[2]));if(a[3])u.searchParams.set("value",decodeURIComponent(a.slice(3).join("/")));return storage(env,"/storage/"+a[1],u)}
+          async function computePath(env,p,u){const a=p.split("/").filter(Boolean);if(a[1]==="create"){if(a[2])u.searchParams.set("type",a[2]);if(a[3])u.searchParams.set("key",a[3])}if(a[1]==="run"&&a[2])u.searchParams.set("id",a[2]);return compute(env,"/jobs/"+a[1],u)}
+          '''
+          s=re.sub(r'SG v\d+[^"]*','SG v31 PATH ENTERPRISE',s,count=1)
+          p.write_text(s)
+          PY
+          node --check worker.js && grep -n "storagePath\|computePath" worker.js | head
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "feat: path enterprise routes v31", file_pattern: "worker.js"}
