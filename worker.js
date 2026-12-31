@@ -1,4 +1,4 @@
-const V="SG v39 OBJSTORE";const started=Date.now();
+const V="SG v41 OBJSTORE FULL";const started=Date.now();
 const roles={"vm-data":"store backup restore","vm-identity":"owner keys trust","vm-gate":"allow block deploy","vm-observe":"health slo dora","vm-shield":"security rate-limit audit","vm-resurrect":"peer recovery restart","vm-shell":"commands tools exec","vm-commerce":"products orders payments","vm-capsule":"portable export import","vm-cell":"cell peer routing","vm-mind":"ai brain decisions","vm-pulse":"heartbeat cron tick"};
 const names=Object.keys(roles);
 function json(x,s=200){return new Response(JSON.stringify(x,null,2),{status:s,headers:{"content-type":"application/json","cache-control":"no-store"}})}
@@ -79,3 +79,27 @@ async function queue(env,p,u){const a=p.split("/").filter(Boolean);
  if(p.startsWith("/queue/complete")){const rec=await load(env,"job:"+a[2]);if(!rec)return{error:"job not found"};rec.status="done";rec.completed=new Date().toISOString();await save(env,"job:"+a[2],rec);return{machine:"vm-queue",job:rec}}
  if(p.startsWith("/queue/list")){const idx=await load(env,"job:index")||[];const out=[];for(const id of idx.slice(0,20))out.push(await load(env,"job:"+id));return{machine:"vm-queue",count:idx.length,jobs:out}}
  return{error:"unknown queue route"}}
+
+async function objStore(env,p,u){
+ const a=p.split("/").filter(Boolean).map(decodeURIComponent);
+ const op=a[1],bucket=a[2]||"default",key=a[3]||"",val=a.slice(4).join("/");
+ const idxKey="obj:index:"+bucket;
+ let idx=await load(env,idxKey)||[];
+ if(op==="put"){
+   const rec={bucket,key,value:val,version:((await load(env,"obj:"+bucket+":"+key))?.version||0)+1,updated:new Date().toISOString()};
+   await save(env,"obj:"+bucket+":"+key,rec);
+   if(!idx.includes(key)){idx.push(key);await save(env,idxKey,idx)}
+   return {ok:true,op,object:rec};
+ }
+ if(op==="get"){
+   const rec=await load(env,"obj:"+bucket+":"+key);
+   return rec?{ok:true,op,object:rec}:{error:"object not found",bucket,key};
+ }
+ if(op==="list")return {ok:true,op,bucket,keys:idx};
+ if(op==="delete"){
+   idx=idx.filter(k=>k!==key);await save(env,idxKey,idx);
+   await save(env,"obj:"+bucket+":"+key,null);
+   return {ok:true,op,bucket,key};
+ }
+ return {error:"use /obj/put|get|list|delete/bucket/key/value"};
+}
