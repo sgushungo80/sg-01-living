@@ -1,7 +1,5 @@
-const store = new Map();
-
 export default {
-  async fetch(req) {
+  async fetch(req, env) {
     const url = new URL(req.url);
     const p = url.pathname;
 
@@ -14,19 +12,21 @@ export default {
       const key = url.searchParams.get("key") || "readme";
       const value = url.searchParams.get("value") || "";
       const id = bucket + "/" + key;
-      const old = store.get(id);
+      const old = await env.SG_KV.get(id, "json");
       const object = { bucket, key, value, version: (old?.version || 0) + 1, updated: new Date().toISOString() };
-      store.set(id, object);
+      await env.SG_KV.put(id, JSON.stringify(object));
       return Response.json({ ok: true, op: "put", object });
     }
 
     if (p === "/get") {
       const bucket = url.searchParams.get("bucket") || "docs";
       const key = url.searchParams.get("key") || "readme";
-      const object = store.get(bucket + "/" + key) || null;
+      const object = await env.SG_KV.get(bucket + "/" + key, "json");
       return Response.json({ ok: !!object, op: "get", object });
     }
 
     return Response.json({ ok: true, runtime: "SG v42 OBJSTORE FULL", path: p });
-  }
+  },
+
+  async scheduled(event, env, ctx) {}
 };
