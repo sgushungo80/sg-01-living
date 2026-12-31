@@ -1,0 +1,25 @@
+name: SG-COMPUTE-FIX2
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re,sys
+          p=pathlib.Path("worker.js");s=p.read_text()
+          if "startsWith('/jobs/')" not in s and 'startsWith("/jobs/")' not in s:
+              s,n=re.subn(r'(const\s+\w+\s*=\s*await\s+job\(env\s*,\s*p\s*,\s*u\)\s*;)',r"if(p.startsWith('/jobs/'))return json(await compute(env,p,u));\1",s,count=1)
+              print("hook inserted",n)
+              if n==0: sys.exit("HOOK TARGET NOT FOUND")
+          assert "async function compute" in s, "compute missing"
+          s=re.sub(r'SG v\d+[^"]*','SG v29 COMPUTE HOOKED',s,count=1)
+          p.write_text(s)
+          PY
+          node --check worker.js
+          grep -n "startsWith('/jobs/')" worker.js
+          grep -o 'SG v29[^"]*' worker.js
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "fix: hook compute jobs v29", file_pattern: "worker.js"}
