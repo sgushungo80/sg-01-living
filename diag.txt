@@ -1,5 +1,1 @@
-{
-  "ok": true,
-  "runtime": "SG v41 OBJSTORE FULL",
-  "vms": 12
-}
+{"ok":true,"runtime":"SG v42 OBJSTORE FULL","vms":12}
