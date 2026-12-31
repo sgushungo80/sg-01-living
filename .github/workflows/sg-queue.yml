@@ -1,0 +1,30 @@
+name: SG-QUEUE
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re,sys
+          p=pathlib.Path("worker.js");s=p.read_text()
+          if "startsWith('/queue/')" not in s:
+              s,n=re.subn(r"(if\(p\.startsWith\('/audit/'\)\)[^;]*;)",r"\1if(p.startsWith('/queue/'))return json(await queue(env,p,u));",s,count=1)
+              if n==0: sys.exit("HOOK NOT FOUND")
+          if "async function queue" not in s:
+              s+='''
+          async function queue(env,p,u){const a=p.split("/").filter(Boolean);
+           if(p.startsWith("/queue/enqueue")){const topic=a[2]||"default";const payload=decodeURIComponent(a[3]||"job");const id="job-"+Date.now().toString(36);const rec={id,topic,payload,status:"pending",attempts:0,created:new Date().toISOString(),standard:"SG-ENTERPRISE-v1"};await save(env,"job:"+id,rec);const idx=await load(env,"job:index")||[];idx.unshift(id);await save(env,"job:index",idx.slice(0,100));return{machine:"vm-queue",job:rec}}
+           if(p.startsWith("/queue/claim")){const idx=await load(env,"job:index")||[];for(const id of [...idx].reverse()){const rec=await load(env,"job:"+id);if(rec&&rec.status==="pending"){rec.status="processing";rec.attempts++;rec.claimed=new Date().toISOString();await save(env,"job:"+id,rec);return{machine:"vm-queue",job:rec}}}return{machine:"vm-queue",job:null,message:"queue empty"}}
+           if(p.startsWith("/queue/complete")){const rec=await load(env,"job:"+a[2]);if(!rec)return{error:"job not found"};rec.status="done";rec.completed=new Date().toISOString();await save(env,"job:"+a[2],rec);return{machine:"vm-queue",job:rec}}
+           if(p.startsWith("/queue/list")){const idx=await load(env,"job:index")||[];const out=[];for(const id of idx.slice(0,20))out.push(await load(env,"job:"+id));return{machine:"vm-queue",count:idx.length,jobs:out}}
+           return{error:"unknown queue route"}}
+          '''
+          s=re.sub(r'SG v\d+[^"]*','SG v36 ENTERPRISE QUEUE',s,count=1)
+          p.write_text(s)
+          PY
+          node --check worker.js && grep -n "queue/" worker.js | head
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "feat: enterprise queue v36", file_pattern: "worker.js"}
