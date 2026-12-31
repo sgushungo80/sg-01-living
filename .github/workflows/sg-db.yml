@@ -1,0 +1,32 @@
+name: SG-DB
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re,sys
+          p=pathlib.Path("worker.js");s=p.read_text()
+          if "startsWith('/db/')" not in s:
+              s,n=re.subn(r"(if\(p\.startsWith\('/storage/'\)\)[^\n]*\n?)",r"\1if(p.startsWith('/db/'))return json(await db(env,p,u));",s,count=1)
+              if n==0:
+                  s,n=re.subn(r"(if\(p\.startsWith\('/jobs/'\)\)[^;]*;)",r"\1if(p.startsWith('/db/'))return json(await db(env,p,u));",s,count=1)
+              if n==0: sys.exit("HOOK NOT FOUND")
+          if "async function db" not in s:
+              s+='''
+          async function db(env,p,u){const a=p.split("/").filter(Boolean);const table=a[2]||"default";const id=a[3]||"1";
+           if(p.startsWith("/db/put")){const value=a[4]?decodeURIComponent(a.slice(4).join("/")):"";const old=await load(env,"db:"+table+":"+id);const rec={table,id,value,version:(old?.version||0)+1,updated:new Date().toISOString()};await save(env,"db:"+table+":"+id,rec);const idx=await load(env,"dbidx:"+table)||[];if(!idx.includes(id))idx.unshift(id);await save(env,"dbidx:"+table,idx.slice(0,100));return{machine:"vm-data",standard:"SG-ENTERPRISE-v1",record:rec}}
+           if(p.startsWith("/db/get")){const rec=await load(env,"db:"+table+":"+id);return rec?{machine:"vm-data",record:rec}:{error:"record not found",table,id}}
+           if(p.startsWith("/db/list")){const idx=await load(env,"dbidx:"+table)||[];const out=[];for(const i of idx.slice(0,20))out.push(await load(env,"db:"+table+":"+i));return{machine:"vm-data",table,count:idx.length,records:out}}
+           if(p.startsWith("/db/delete")){await save(env,"db:"+table+":"+id,{table,id,deleted:true,updated:new Date().toISOString()});return{machine:"vm-data",deleted:id,table}}
+           return{error:"unknown db route"}}
+          '''
+          s=re.sub(r'SG v\d+[^"]*','SG v33 ENTERPRISE DB',s,count=1)
+          p.write_text(s)
+          PY
+          node --check worker.js && grep -n "startsWith('/db" worker.js
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "feat: enterprise db v33", file_pattern: "worker.js"}
