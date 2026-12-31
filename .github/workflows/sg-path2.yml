@@ -1,0 +1,34 @@
+name: SG-PATH2
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path("worker.js");s=p.read_text()
+          # undo wrappers
+          s=s.replace("await computePath(env,p,u)","await compute(env,p,u)")
+          s=s.replace("await storagePath(env,p,u)","await storage(env,p,u)")
+          # storage: parse path parts, startsWith routes
+          s=s.replace('const key=u.searchParams.get("key")||"hello.txt";','let key=u.searchParams.get("key")||"hello.txt";const parts=p.split("/").filter(Boolean);if(parts[2])key=decodeURIComponent(parts[2]);')
+          s=s.replace('const value=u.searchParams.get("value")||"";','const value=parts[3]?decodeURIComponent(parts.slice(3).join("/")):(u.searchParams.get("value")||"");')
+          for r in ["put","get","list","delete"]:
+              s=s.replace(f'p==="/storage/{r}"',f'p.startsWith("/storage/{r}")')
+          # compute: parse path
+          s=s.replace('const t=u.searchParams.get("type")||"tick";const key=u.searchParams.get("key")','const cp=p.split("/").filter(Boolean);const t=cp[2]||u.searchParams.get("type")||"tick";const key=cp[3]||u.searchParams.get("key")')
+          s=s.replace('const id=u.searchParams.get("id");const j=await load(env,"job:"+id);','const cp2=p.split("/").filter(Boolean);const id=cp2[2]||u.searchParams.get("id");const j=await load(env,"job:"+id);')
+          for r in ["create","list","run"]:
+              s=s.replace(f'p==="/jobs/{r}"',f'p.startsWith("/jobs/{r}")')
+          s=re.sub(r'SG v\d+[^"]*','SG v32 PATH DIRECT',s,count=1)
+          p.write_text(s)
+          print("storage put startsWith", 'startsWith("/storage/put")' in s)
+          print("jobs create startsWith", 'startsWith("/jobs/create")' in s)
+          PY
+          node --check worker.js
+          grep -o 'SG v32[^"]*' worker.js
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "feat: direct path routes v32", file_pattern: "worker.js"}
