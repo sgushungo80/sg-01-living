@@ -1,0 +1,29 @@
+name: SG-AUDIT
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re,sys
+          p=pathlib.Path("worker.js");s=p.read_text()
+          if "startsWith('/audit/')" not in s:
+              s,n=re.subn(r"(if\(p\.startsWith\('/identity/'\)\)[^;]*;)",r"\1if(p.startsWith('/audit/'))return json(await audit(env,p,u));",s,count=1)
+              if n==0: sys.exit("HOOK NOT FOUND")
+          if "async function audit" not in s:
+              s+='''
+          async function audit(env,p,u){const a=p.split("/").filter(Boolean);
+           if(p.startsWith("/audit/record")){const event=a[2]||"event";const trace="tr-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const rec={trace,event,actor:u.searchParams.get("actor")||"owner",at:new Date().toISOString(),standard:"SG-ENTERPRISE-v1"};await save(env,"audit:"+trace,rec);const idx=await load(env,"audit:index")||[];idx.unshift(trace);await save(env,"audit:index",idx.slice(0,100));return{machine:"vm-metrics",audit:rec}}
+           if(p.startsWith("/audit/list")){const idx=await load(env,"audit:index")||[];const out=[];for(const id of idx.slice(0,20))out.push(await load(env,"audit:"+id));return{machine:"vm-metrics",count:idx.length,traces:out}}
+           if(p.startsWith("/audit/get")){return{machine:"vm-metrics",audit:await load(env,"audit:"+a[2])}}
+           return{error:"unknown audit route"}}
+          '''
+          s=re.sub(r'SG v\d+[^"]*','SG v35 ENTERPRISE AUDIT',s,count=1)
+          p.write_text(s)
+          PY
+          node --check worker.js && grep -n "audit/" worker.js | head
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "feat: enterprise audit v35", file_pattern: "worker.js"}
