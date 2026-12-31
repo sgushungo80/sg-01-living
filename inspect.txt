@@ -1,0 +1,9 @@
+5:async function load(env,k){try{if(env.SG_KV){const v=await env.SG_KV.get(k);if(v)return JSON.parse(v)}}catch(e){}
+8:async function save(env,k,v){try{if(env.SG_KV){await env.SG_KV.put(k,JSON.stringify(v));return true}}catch(e){}return false}
+17: if(p==="/vm/vm-mind/ask"){const q=u.searchParams.get("q")||"status";let a="SG mind: "+q+" | all 12 VMs living";try{if(env.AI){const r=await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast",{messages:[{role:"user",content:q}]});a=r.response||JSON.stringify(r)}}catch(e){a="AI error: "+String(e)}return{machine:"vm-mind",job:"ask",q,answer:a}}
+19: if(p==="/vm/vm-shield/audit")return{machine:"vm-shield",audit:"pass",kv:!!env.SG_KV,ai:!!env.AI,peer:!!env.SG_PEER};
+21: if(p==="/vm/vm-resurrect/peer")return{machine:"vm-resurrect",peer:"sg-02",peer_bound:!!env.SG_PEER,action:"ready"};
+29:if(p.startsWith('/db/'))return json(await db(env,p,u));if(p.startsWith('/identity/'))return json(await identity(env,p,u));if(p.startsWith('/audit/'))return json(await audit(env,p,u));if(p.startsWith('/queue/'))return json(await queue(env,p,u));if(p.startsWith('/obj/'))return json(await objStore(env,p,u));if(p==="/"||p==="/status"||p==="/scoreboard")return json({os:"SG-OS",version:13,runtime:V,ok:true,cell:"sg-living",peer:"sg-02",virtual_machines:await all(env)});
+31:if(p==="/ready")return json({ready:true,runtime:V,kv:!!env.SG_KV,ai:!!env.AI,peer:!!env.SG_PEER});
+44:async function storage(env,p,u){
+52:async function storagePath(env,p,u){const a=p.split("/").filter(Boolean);if(a[2])u.searchParams.set("key",decodeURIComponent(a[2]));if(a[3])u.searchParams.set("value",decodeURIComponent(a.slice(3).join("/")));return storage(env,"/storage/"+a[1],u)}
