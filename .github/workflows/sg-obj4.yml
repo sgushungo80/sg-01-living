@@ -1,0 +1,49 @@
+name: SG-OBJ4
+on:
+  push:
+    paths: ['.github/workflows/sg-obj4.yml']
+  workflow_dispatch: {}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path("worker.js");s=p.read_text()
+          if "async function objStore" not in s:
+              s += '''
+          async function objStore(env,p,u){
+           const a=p.split("/").filter(Boolean).map(decodeURIComponent);
+           const op=a[1],bucket=a[2]||"default",key=a[3]||"",val=a.slice(4).join("/");
+           const idxKey="obj:index:"+bucket;
+           let idx=await load(env,idxKey)||[];
+           if(op==="put"){
+             const rec={bucket,key,value:val,version:((await load(env,"obj:"+bucket+":"+key))?.version||0)+1,updated:new Date().toISOString()};
+             await save(env,"obj:"+bucket+":"+key,rec);
+             if(!idx.includes(key)){idx.push(key);await save(env,idxKey,idx)}
+             return {ok:true,op,object:rec};
+           }
+           if(op==="get"){
+             const rec=await load(env,"obj:"+bucket+":"+key);
+             return rec?{ok:true,op,object:rec}:{error:"object not found",bucket,key};
+           }
+           if(op==="list")return {ok:true,op,bucket,keys:idx};
+           if(op==="delete"){
+             idx=idx.filter(k=>k!==key);await save(env,idxKey,idx);
+             await save(env,"obj:"+bucket+":"+key,null);
+             return {ok:true,op,bucket,key};
+           }
+           return {error:"use /obj/put|get|list|delete/bucket/key/value"};
+          }
+          '''
+          if "startsWith('/obj/')" not in s:
+              s=s.replace("if(p===\"/ready\")","if(p.startsWith('/obj/'))return json(await objStore(env,p,u));if(p===\"/ready\")",1)
+          s=re.sub(r'SG v\d+[^"]*','SG v41 OBJSTORE FULL',s,count=1)
+          p.write_text(s);print("objStore defined:", "async function objStore" in s)
+          PY
+          node --check worker.js
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "fix: objStore full v41", file_pattern: "worker.js"}
