@@ -7,9 +7,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sed -i 's#@cf/meta/llama-3.1-8b-instruct#@cf/meta/llama-3.2-3b-instruct#g' worker.js
-          sed -i 's#catch(e){}return{machine:"vm-mind"#catch(e){a="AI error: "+String(e)}return{machine:"vm-mind"#' worker.js
-          grep -o '@cf/meta/[^"]*' worker.js
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path("worker.js");s=p.read_text()
+          s=s.replace('a=r.response||a','a=r.response||JSON.stringify(r)')
+          s=s.replace('SG v22 VM JOBS','SG v23 MIND DEBUG')
+          s=s.replace('SG v23 MIND DEBUG','SG v23 MIND DEBUG')
+          p.write_text(s)
+          PY
           node --check worker.js
+          grep -o 'SG v23[^"]*' worker.js || grep -o 'SG v22[^"]*' worker.js
       - uses: stefanzweifel/git-auto-commit-action@v7
-        with: {commit_message: "fix: vm-mind AI model", file_pattern: "worker.js"}
+        with: {commit_message: "fix: vm-mind AI debug v23", file_pattern: "worker.js"}
