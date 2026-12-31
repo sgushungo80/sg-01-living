@@ -12,7 +12,7 @@ async function job(env,p,u){
  if(p==="/vm/vm-capsule/export")return{machine:"vm-capsule",job:"export",capsule:{os:"SG-OS",runtime:V,vms:await all(env),backup:await load(env,"backup:latest")}};
  if(p==="/vm/vm-commerce/product"){const pr={id:"sg-001",name:"SG Living Machine",price_usd:10,status:"active"};await save(env,"product:sg-001",pr);return{machine:"vm-commerce",job:"product",product:pr}}
  if(p==="/vm/vm-commerce/order"){const o={id:"ord-"+Date.now(),product:"sg-001",status:"created"};await save(env,"order:"+o.id,o);return{machine:"vm-commerce",job:"order",order:o}}
- if(p==="/vm/vm-mind/ask"){const q=u.searchParams.get("q")||"status";let a="SG mind: "+q+" | all 12 VMs living";try{if(env.AI){const r=await env.AI.run("@cf/meta/llama-3.1-8b-instruct",{messages:[{role:"user",content:q}]});a=r.response||a}}catch(e){}return{machine:"vm-mind",job:"ask",q,answer:a}}
+ if(p==="/vm/vm-mind/ask"){const q=u.searchParams.get("q")||"status";let a="SG mind: "+q+" | all 12 VMs living";try{if(env.AI){const r=await env.AI.run("@cf/meta/llama-3.2-3b-instruct",{messages:[{role:"user",content:q}]});a=r.response||a}}catch(e){a="AI error: "+String(e)}return{machine:"vm-mind",job:"ask",q,answer:a}}
  if(p==="/vm/vm-identity/whoami")return{machine:"vm-identity",owner:"SG",cell:"sg-living",trust:"owner"};
  if(p==="/vm/vm-shield/audit")return{machine:"vm-shield",audit:"pass",kv:!!env.SG_KV,ai:!!env.AI,peer:!!env.SG_PEER};
  if(p==="/vm/vm-gate/check")return{machine:"vm-gate",decision:"allow",reason:"health ok"};
