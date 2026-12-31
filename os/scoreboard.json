@@ -1,7 +1,7 @@
 {
   "os": "SG-OS",
   "version": 13,
-  "runtime": "SG v29 COMPUTE HOOKED",
+  "runtime": "SG v30 ENTERPRISE STORAGE",
   "ok": true,
   "cell": "sg-living",
   "peer": "sg-02",
@@ -12,8 +12,8 @@
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "ticks": 47,
-      "last_tick": "2026-12-31T08:40:12.930Z",
+      "ticks": 51,
+      "last_tick": "2026-12-31T08:50:12.956Z",
       "state": "ready"
     },
     "vm-identity": {
@@ -22,8 +22,8 @@
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "ticks": 48,
-      "last_tick": "2026-12-31T08:40:12.995Z",
+      "ticks": 52,
+      "last_tick": "2026-12-31T08:50:13.041Z",
       "state": "ready"
     },
     "vm-gate": {
@@ -32,8 +32,8 @@
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "ticks": 47,
-      "last_tick": "2026-12-31T08:40:13.038Z",
+      "ticks": 51,
+      "last_tick": "2026-12-31T08:50:13.098Z",
       "state": "ready"
     },
     "vm-observe": {
@@ -42,8 +42,8 @@
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "ticks": 47,
-      "last_tick": "2026-12-31T08:40:13.088Z",
+      "ticks": 51,
+      "last_tick": "2026-12-31T08:50:13.171Z",
       "state": "ready"
     },
     "vm-shield": {
@@ -52,8 +52,8 @@
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "ticks": 47,
-      "last_tick": "2026-12-31T08:40:13.135Z",
+      "ticks": 51,
+      "last_tick": "2026-12-31T08:50:13.232Z",
       "state": "ready"
     },
     "vm-resurrect": {
@@ -62,8 +62,8 @@
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "ticks": 44,
-      "last_tick": "2026-12-31T08:40:13.163Z",
+      "ticks": 48,
+      "last_tick": "2026-12-31T08:50:13.281Z",
       "state": "ready"
     },
     "vm-shell": {
@@ -72,8 +72,8 @@
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "ticks": 47,
-      "last_tick": "2026-12-31T08:40:13.213Z",
+      "ticks": 51,
+      "last_tick": "2026-12-31T08:50:13.344Z",
       "state": "ready"
     },
     "vm-commerce": {
@@ -82,8 +82,8 @@
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "ticks": 47,
-      "last_tick": "2026-12-31T08:40:13.270Z",
+      "ticks": 50,
+      "last_tick": "2026-12-31T08:50:13.439Z",
       "state": "ready"
     },
     "vm-capsule": {
@@ -92,8 +92,8 @@
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "ticks": 46,
-      "last_tick": "2026-12-31T08:40:13.327Z",
+      "ticks": 50,
+      "last_tick": "2026-12-31T08:50:13.738Z",
       "state": "ready"
     },
     "vm-cell": {
@@ -102,8 +102,8 @@
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "ticks": 47,
-      "last_tick": "2026-12-31T08:40:13.373Z",
+      "ticks": 51,
+      "last_tick": "2026-12-31T08:50:14.095Z",
       "state": "ready"
     },
     "vm-mind": {
@@ -112,8 +112,8 @@
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "ticks": 47,
-      "last_tick": "2026-12-31T08:40:13.430Z",
+      "ticks": 51,
+      "last_tick": "2026-12-31T08:50:14.458Z",
       "state": "ready"
     },
     "vm-pulse": {
@@ -122,8 +122,8 @@
       "actual": "living",
       "cell": "sg-living",
       "peer": "sg-02",
-      "ticks": 46,
-      "last_tick": "2026-12-31T08:40:13.496Z",
+      "ticks": 50,
+      "last_tick": "2026-12-31T08:50:14.833Z",
       "state": "ready"
     }
   },
