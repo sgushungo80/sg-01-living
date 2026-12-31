@@ -8,14 +8,13 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           python3 - <<'PY'
-          import pathlib
+          import pathlib,re
           p=pathlib.Path("worker.js");s=p.read_text()
-          s=s.replace('a=r.response||a','a=r.response||JSON.stringify(r)')
-          s=s.replace('SG v22 VM JOBS','SG v23 MIND DEBUG')
-          s=s.replace('SG v23 MIND DEBUG','SG v23 MIND DEBUG')
+          s=re.sub(r'@cf/[^"]+','@cf/meta/llama-3.3-70b-instruct-fp8-fast',s)
+          s=re.sub(r'SG v\d+[^"]*','SG v24 MIND AI LIVE',s,count=1)
           p.write_text(s)
           PY
           node --check worker.js
-          grep -o 'SG v23[^"]*' worker.js || grep -o 'SG v22[^"]*' worker.js
+          grep -o '@cf/[^"]*' worker.js
       - uses: stefanzweifel/git-auto-commit-action@v7
-        with: {commit_message: "fix: vm-mind AI debug v23", file_pattern: "worker.js"}
+        with: {commit_message: "fix: vm-mind current AI model v24", file_pattern: "worker.js"}
