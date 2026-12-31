@@ -1,0 +1,22 @@
+name: SG-DIAG
+on:
+  push: {paths: ['.github/workflows/sg-diag.yml']}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          ls -a > diag.txt; echo --- >> diag.txt
+          cat wrangler.toml wrangler.json wrangler.jsonc 2>/dev/null | grep -iv "token\|secret" >> diag.txt
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path("worker.js");s=p.read_text()
+          s=s.replace('await save(env,"obj:"+bucket+":"+key,rec);','rec.saved=await save(env,"obj:"+bucket+":"+key,rec);rec.kv=!!env.SG_KV;')
+          s=re.sub(r'SG v\d+[^"]*','SG v42 KV DIAG',s,count=1)
+          p.write_text(s)
+          PY
+          node --check worker.js
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "diag v42", file_pattern: "worker.js diag.txt"}
