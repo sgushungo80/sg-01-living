@@ -1,0 +1,25 @@
+name: SG-COMPUTE
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path("worker.js");s=p.read_text()
+          s=re.sub(r'\n if\(p==="/jobs/create"\).*?(?=return null\})',"\n",s,flags=re.S)
+          code='''
+           if(p==="/jobs/create"){const t=u.searchParams.get("type")||"tick";const key=u.searchParams.get("key")||("job-"+Date.now());const old=await load(env,"job:"+key);if(old)return{machine:"vm-shell",idempotent:true,job:old};const j={id:key,type:t,status:"queued",priority:u.searchParams.get("priority")||"normal",attempts:0,maxAttempts:3,created:new Date().toISOString(),audit:[{at:new Date().toISOString(),event:"created"}]};await save(env,"job:"+j.id,j);const idx=await load(env,"jobs:index")||[];idx.unshift(j.id);await save(env,"jobs:index",idx.slice(0,100));return{machine:"vm-shell",standard:"SG-ENTERPRISE-v1",job:j}}
+           if(p==="/jobs/list"){const idx=await load(env,"jobs:index")||[];const out=[];for(const id of idx.slice(0,20))out.push(await load(env,"job:"+id));return{machine:"vm-shell",metrics:{total:idx.length,queued:out.filter(x=>x?.status==="queued").length,done:out.filter(x=>x?.status==="done").length,dead:out.filter(x=>x?.status==="dead").length},jobs:out}}
+           if(p==="/jobs/run"){const id=u.searchParams.get("id");const j=await load(env,"job:"+id);if(!j)return{error:"job not found"};if(j.status==="done")return{machine:"vm-shell",idempotent:true,job:j};j.status="running";j.attempts++;j.audit.push({at:new Date().toISOString(),event:"run",attempt:j.attempts});try{let r;if(j.type==="backup")r=await job(env,"/vm/vm-data/backup",u);else if(j.type==="audit")r=await job(env,"/vm/vm-shield/audit",u);else if(j.type==="export")r=await job(env,"/vm/vm-capsule/export",u);else r=await tick(env,"vm-shell");j.status="done";j.result=r}catch(e){j.status=j.attempts>=j.maxAttempts?"dead":"queued";j.error=String(e)}j.finished=new Date().toISOString();j.audit.push({at:j.finished,event:j.status});await save(env,"job:"+id,j);return{machine:"vm-shell",job:j}}
+          '''
+          s=s.replace("return null}",code+"return null}",1)
+          s=re.sub(r'SG v\d+[^"]*','SG v27 ENTERPRISE COMPUTE',s,count=1)
+          p.write_text(s)
+          PY
+          node --check worker.js && grep -o 'SG v27[^"]*' worker.js
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "feat: enterprise compute v27", file_pattern: "worker.js"}
