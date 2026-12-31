@@ -1,0 +1,23 @@
+name: SG-OBJ
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re
+          p=pathlib.Path("worker.js");s=p.read_text()
+          s=s.replace('p.startsWith("/storage/put")','p.includes("/put/")')
+          s=s.replace('p.startsWith("/storage/get")','p.includes("/get/")')
+          s=s.replace('p.startsWith("/storage/list")','p.includes("/list")')
+          if "startsWith('/obj/')" not in s:
+              s=re.sub(r"(if\(p\.startsWith\('/queue/'\)\)[^;]*;)",r"\1if(p.startsWith('/obj/'))return json(await storage(env,p,u));",s,count=1)
+          s=re.sub(r'SG v\d+[^"]*','SG v38 ENTERPRISE STORAGE FIX',s,count=1)
+          p.write_text(s)
+          PY
+          node --check worker.js && grep -n "obj/" worker.js | head
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "fix: storage obj v38", file_pattern: "worker.js"}
