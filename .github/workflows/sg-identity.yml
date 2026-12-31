@@ -1,0 +1,31 @@
+name: SG-IDENTITY
+on: {workflow_dispatch: {}}
+permissions: {contents: write}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import pathlib,re,sys
+          p=pathlib.Path("worker.js");s=p.read_text()
+          if "startsWith('/identity/')" not in s:
+              s,n=re.subn(r"(if\(p\.startsWith\('/db/'\)\)[^;]*;)",r"\1if(p.startsWith('/identity/'))return json(await identity(env,p,u));",s,count=1)
+              if n==0: sys.exit("HOOK NOT FOUND")
+          if "async function identity" not in s:
+              s+='''
+          async function identity(env,p,u){const a=p.split("/").filter(Boolean);const user=a[2]||"owner";
+           if(p.startsWith("/identity/create")){const role=a[3]||"viewer";const old=await load(env,"user:"+user);const rec={user,role,status:"active",version:(old?.version||0)+1,created:old?.created||new Date().toISOString(),updated:new Date().toISOString(),audit:[...(old?.audit||[]),{at:new Date().toISOString(),event:"create"}]};await save(env,"user:"+user,rec);const idx=await load(env,"user:index")||[];if(!idx.includes(user))idx.unshift(user);await save(env,"user:index",idx.slice(0,100));return{machine:"vm-identity",standard:"SG-ENTERPRISE-v1",identity:rec}}
+           if(p.startsWith("/identity/key")){const rec=await load(env,"user:"+user);if(!rec)return{error:"user not found"};const key="sgk-"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);rec.apiKey=key;rec.audit.push({at:new Date().toISOString(),event:"key-issued"});await save(env,"user:"+user,rec);return{machine:"vm-identity",user,apiKey:key,warning:"store safely"}}
+           if(p.startsWith("/identity/verify")){const rec=await load(env,"user:"+user);const ok=!!rec&&rec.apiKey===a[3]&&rec.status==="active";return{machine:"vm-identity",user,verified:ok,role:ok?rec.role:null}}
+           if(p.startsWith("/identity/list")){const idx=await load(env,"user:index")||[];return{machine:"vm-identity",count:idx.length,users:idx}}
+           if(p.startsWith("/identity/get")){const rec=await load(env,"user:"+user);return rec?{machine:"vm-identity",identity:{user:rec.user,role:rec.role,status:rec.status,version:rec.version}}:{error:"user not found"}}
+           return{error:"unknown identity route"}}
+          '''
+          s=re.sub(r'SG v\d+[^"]*','SG v34 ENTERPRISE IDENTITY',s,count=1)
+          p.write_text(s)
+          PY
+          node --check worker.js && grep -n "identity/" worker.js | head
+      - uses: stefanzweifel/git-auto-commit-action@v7
+        with: {commit_message: "feat: enterprise identity v34", file_pattern: "worker.js"}
