@@ -1,0 +1,16 @@
+name: SG-DIAG3
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -s https://sg-living.gushungos1980.workers.dev/health > diag.txt
+          git config user.name sg-forge
+          git config user.email forge@sg.local
+          git add diag.txt
+          git commit -m "diag3" || echo nochange
+          git push
