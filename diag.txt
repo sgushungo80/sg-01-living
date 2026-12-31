@@ -1,1 +1,1 @@
-{"ok":true,"runtime":"SG v42 OBJSTORE FULL","vms":12,"kv":true}
+{"ok":true,"runtime":"SG v42 OBJSTORE FULL","vms":12,"kv":true,"store":"cache"}
