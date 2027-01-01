@@ -1,7 +1,8 @@
 {
   "ok": true,
-  "runtime": "SG v69 MACHINE-FACTORY",
+  "runtime": "SG v72 SELF-DESCRIBING",
   "vms": 12,
   "kv": true,
-  "machines": 23
+  "machines": 26,
+  "routes": 61
 }
