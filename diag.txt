@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "runtime": "SG v50 SOVEREIGN",
+  "runtime": "SG v51 COMMERCE",
   "vms": 12,
   "kv": true
 }
