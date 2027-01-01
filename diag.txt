@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "runtime": "SG v54 COUNCIL-AGENTS-WIZARDS",
+  "runtime": "SG v54 CLEAN COUNCIL-AGENTS-WIZARDS",
   "vms": 12,
   "kv": true
 }
