@@ -1,4 +1,4 @@
-const V="SG v48 ENTERPRISE";const started=Date.now();
+if(p==="/peer/ping")return json({ok:true,op:"peer-ping",runtime:V,cell:"sg-living",peer:"sg-02",peer_bound:!!env.SG_PEER});const V="SG v48 ENTERPRISE";const started=Date.now();
 const roles={"vm-data":"store backup restore","vm-identity":"owner keys trust","vm-gate":"allow block deploy","vm-observe":"health slo dora","vm-shield":"security rate-limit audit","vm-resurrect":"peer recovery restart","vm-shell":"commands tools exec","vm-commerce":"products orders payments","vm-capsule":"portable export import","vm-cell":"cell peer routing","vm-mind":"ai brain decisions","vm-pulse":"heartbeat cron tick"};
 const names=Object.keys(roles);
 function json(x,s=200){return new Response(JSON.stringify(x,null,2),{status:s,headers:{"content-type":"application/json","cache-control":"no-store"}})}
