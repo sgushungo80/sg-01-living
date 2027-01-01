@@ -1,1 +1,5 @@
-{"ok":true,"runtime":"SG v47 JOB QUEUE","vms":12,"kv":true}
+{
+  "ok": true,
+  "runtime": "SG v41 OBJSTORE FULL",
+  "vms": 12
+}
