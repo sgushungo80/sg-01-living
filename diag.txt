@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "runtime": "SG v48 ENTERPRISE",
+  "runtime": "SG v49 OBSERVE",
   "vms": 12,
   "kv": true
 }
