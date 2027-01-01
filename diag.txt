@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "runtime": "SG v76 APPEND-ONLY",
+  "runtime": "SG v78 AUTO-ENRICH",
   "cell": "sg-living",
   "vms": 12,
   "kv": true,
