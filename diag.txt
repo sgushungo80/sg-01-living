@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "runtime": "SG v57 SELFFIX-COUNCILROOM-AISEATS",
+  "runtime": "SG v60 FEDERATION-TENANTS-GATEWAY",
   "vms": 12,
   "kv": true
 }
