@@ -1,6 +1,7 @@
 {
   "ok": true,
-  "runtime": "SG v63 ENGINE SIMPLIFIED",
+  "runtime": "SG v66 MACHINE-FACTORY",
   "vms": 12,
-  "kv": true
+  "kv": true,
+  "machines": 20
 }
