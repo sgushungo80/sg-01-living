@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "runtime": "SG v45 OBJSTORE FULL",
+  "runtime": "SG v46 VM REGISTRY",
   "path": "/scoreboard",
   "virtual_machines": {},
   "lanes": {
