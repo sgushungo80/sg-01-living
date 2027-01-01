@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "runtime": "SG v54 CLEAN COUNCIL-AGENTS-WIZARDS",
+  "runtime": "SG v57 SELFFIX-COUNCILROOM-AISEATS",
   "vms": 12,
   "kv": true
 }
