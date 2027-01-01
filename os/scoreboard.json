@@ -1,6 +1,7 @@
 {
   "error": "not found",
   "path": "/scoreboard",
+  "docs": "/docs",
   "virtual_machines": {},
   "lanes": {
     "C-sovereign": "data resurrect living capsule next"
