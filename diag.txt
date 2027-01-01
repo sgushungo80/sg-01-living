@@ -1,8 +1,9 @@
 {
   "ok": true,
-  "runtime": "SG v72 SELF-DESCRIBING",
+  "runtime": "SG v76 APPEND-ONLY",
+  "cell": "sg-living",
   "vms": 12,
   "kv": true,
   "machines": 26,
-  "routes": 61
+  "routes": 62
 }
