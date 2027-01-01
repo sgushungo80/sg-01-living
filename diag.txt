@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "runtime": "SG v60 FEDERATION-TENANTS-GATEWAY",
+  "runtime": "SG v60 CLEAN FEDERATION-TENANTS-GATEWAY",
   "vms": 12,
   "kv": true
 }
