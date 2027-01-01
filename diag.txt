@@ -1,5 +1,6 @@
 {
   "ok": true,
-  "runtime": "SG v41 OBJSTORE FULL",
-  "vms": 12
+  "runtime": "SG v48 ENTERPRISE",
+  "vms": 12,
+  "kv": true
 }
