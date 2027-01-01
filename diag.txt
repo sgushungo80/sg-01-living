@@ -1,1 +1,1 @@
-{"ok":true,"runtime":"SG v45 OBJSTORE FULL","vms":12,"kv":true,"store":"cache-index"}
+{"ok":true,"runtime":"SG v46 VM REGISTRY","vms":12,"kv":true}
