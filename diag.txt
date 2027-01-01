@@ -1,1 +1,1 @@
-{"ok":true,"runtime":"SG v46 VM REGISTRY","vms":12,"kv":true}
+{"ok":true,"runtime":"SG v47 JOB QUEUE","vms":12,"kv":true}
