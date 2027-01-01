@@ -1,10 +1,8 @@
-const V="SG v41 OBJSTORE FULL";const started=Date.now();
+const V="SG v48 ENTERPRISE";const started=Date.now();
 const roles={"vm-data":"store backup restore","vm-identity":"owner keys trust","vm-gate":"allow block deploy","vm-observe":"health slo dora","vm-shield":"security rate-limit audit","vm-resurrect":"peer recovery restart","vm-shell":"commands tools exec","vm-commerce":"products orders payments","vm-capsule":"portable export import","vm-cell":"cell peer routing","vm-mind":"ai brain decisions","vm-pulse":"heartbeat cron tick"};
 const names=Object.keys(roles);
 function json(x,s=200){return new Response(JSON.stringify(x,null,2),{status:s,headers:{"content-type":"application/json","cache-control":"no-store"}})}
-async function load(env,k){try{if(env.SG_KV){const v=await env.SG_KV.get(k);if(v)return JSON.parse(v)}}catch(e){}
-
-return null}
+async function load(env,k){try{if(env.SG_KV){const v=await env.SG_KV.get(k);if(v)return JSON.parse(v)}}catch(e){}return null}
 async function save(env,k,v){try{if(env.SG_KV){await env.SG_KV.put(k,JSON.stringify(v));return true}}catch(e){}return false}
 async function vm(env,n){const s=await load(env,"vm:"+n)||{};return{name:n,role:roles[n],actual:"living",cell:"sg-living",peer:"sg-02",ticks:s.ticks||0,last_tick:s.last_tick||null,state:s.state||"ready"}}
 async function all(env){const o={};for(const n of names)o[n]=await vm(env,n);return o}
@@ -26,8 +24,8 @@ async function job(env,p,u){
  return null}
 export default{async fetch(req,env){const u=new URL(req.url),p=u.pathname;try{
 if(p==='/console')return new Response(`<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'><title>SG Cloud Console</title><style>body{font-family:system-ui;background:#0b1020;color:#e8ecff;margin:0}header{padding:20px;background:#121a33;display:flex;justify-content:space-between}main{padding:16px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.card{background:#161f3d;border:1px solid #2a3766;border-radius:14px;padding:14px}.ok{color:#37e08b}button,a.btn{background:#2f6bff;color:white;border:0;padding:10px 14px;border-radius:10px;text-decoration:none}input{padding:10px;border-radius:10px;width:60%}pre{white-space:pre-wrap;background:#0f1730;padding:12px;border-radius:12px}</style><header><b>SG CLOUD</b><span id=h>loading</span></header><main><h2>Production Console</h2><p>Cell sg-living | Peer sg-02 | SLO 99.9 | Enterprise machines</p><div class=grid id=v></div><h3>Operations</h3><p><a class=btn href=/vm/vm-data/backup>Backup</a> <a class=btn href=/vm/vm-capsule/export>Capsule Export</a> <a class=btn href=/vm/vm-commerce/product>Product</a> <a class=btn href=/vm/vm-commerce/order>Order</a> <a class=btn href=/ready>Ready</a></p><h3>VM-Mind</h3><input id=q value='who are you'> <button onclick=ask()>Ask</button><pre id=o></pre></main><script>async function load(){let x=await(await fetch('/health')).json();h.innerHTML='<span class=ok>● LIVE</span> '+x.runtime;let d=await(await fetch('/vms')).json();v.innerHTML=Object.values(d.vms).map(m=>'<div class=card><b>'+m.name+'</b><br><span class=ok>'+m.actual+'</span> ticks '+m.ticks+'<br>'+m.role+'<br><a href=/vm/'+m.name+'/health>health</a> <a href=/vm/'+m.name+'/tick>tick</a></div>').join('')}load();setInterval(load,30000);async function ask(){o.textContent='thinking...';let r=await fetch('/vm/vm-mind/ask?q='+encodeURIComponent(q.value));o.textContent=(await r.json()).answer}</script>`,{headers:{'content-type':'text/html','cache-control':'no-store','x-content-type-options':'nosniff'}});if(p.startsWith('/jobs/'))return json(await compute(env,p,u));if(p.startsWith('/storage/'))return json(await storage(env,p,u));const j=await job(env,p,u);if(j)return json(j);
-if(p.startsWith('/db/'))return json(await db(env,p,u));if(p.startsWith('/identity/'))return json(await identity(env,p,u));if(p.startsWith('/audit/'))return json(await audit(env,p,u));if(p.startsWith('/queue/'))return json(await queue(env,p,u));if(p.startsWith('/obj/'))return json(await objStore(env,p,u));if(p==="/"||p==="/status"||p==="/scoreboard")return json({os:"SG-OS",version:13,runtime:V,ok:true,cell:"sg-living",peer:"sg-02",virtual_machines:await all(env)});
-if(p==="/health")return json({ok:true,runtime:V,vms:12});
+if(p.startsWith('/db/'))return json(await db(env,p,u));if(p.startsWith('/identity/'))return json(await identity(env,p,u));if(p.startsWith('/audit/'))return json(await audit(env,p,u));if(p.startsWith('/queue/'))return json(await queue(env,p,u));if(p.startsWith('/obj/'))return json(await objStore(env,p,u));if(p==="/"||p==="/status"||p==="/scoreboard")return json({os:"SG-OS",version:48,runtime:V,ok:true,cell:"sg-living",peer:"sg-02",virtual_machines:await all(env)});
+if(p==="/health")return json({ok:true,runtime:V,vms:12,kv:!!env.SG_KV});
 if(p==="/ready")return json({ready:true,runtime:V,kv:!!env.SG_KV,ai:!!env.AI,peer:!!env.SG_PEER});
 if(p==="/vms")return json({vms:await all(env)});
 const m=p.match(/^\/vm\/([a-z-]+)(\/tick|\/health)?$/);
@@ -48,9 +46,6 @@ async function storage(env,p,u){
  if(p.includes("/list")){const idx=await load(env,"obj:index")||[];return{machine:"vm-data",count:idx.length,keys:idx}}
  if(p.startsWith("/storage/delete")){const obj=await load(env,"obj:"+key);if(obj){obj.deleted=true;obj.audit.push({at:new Date().toISOString(),event:"delete"});await save(env,"obj:"+key,obj)}return{machine:"vm-data",deleted:key}}
  return{error:"unknown storage route"}}
-
-async function storagePath(env,p,u){const a=p.split("/").filter(Boolean);if(a[2])u.searchParams.set("key",decodeURIComponent(a[2]));if(a[3])u.searchParams.set("value",decodeURIComponent(a.slice(3).join("/")));return storage(env,"/storage/"+a[1],u)}
-async function computePath(env,p,u){const a=p.split("/").filter(Boolean);if(a[1]==="create"){if(a[2])u.searchParams.set("type",a[2]);if(a[3])u.searchParams.set("key",a[3])}if(a[1]==="run"&&a[2])u.searchParams.set("id",a[2]);return compute(env,"/jobs/"+a[1],u)}
 
 async function db(env,p,u){const a=p.split("/").filter(Boolean);const table=a[2]||"default";const id=a[3]||"1";
  if(p.startsWith("/db/put")){const value=a[4]?decodeURIComponent(a.slice(4).join("/")):"";const old=await load(env,"db:"+table+":"+id);const rec={table,id,value,version:(old?.version||0)+1,updated:new Date().toISOString()};await save(env,"db:"+table+":"+id,rec);const idx=await load(env,"dbidx:"+table)||[];if(!idx.includes(id))idx.unshift(id);await save(env,"dbidx:"+table,idx.slice(0,100));return{machine:"vm-data",standard:"SG-ENTERPRISE-v1",record:rec}}
@@ -85,21 +80,9 @@ async function objStore(env,p,u){
  const op=a[1],bucket=a[2]||"default",key=a[3]||"",val=a.slice(4).join("/");
  const idxKey="obj:index:"+bucket;
  let idx=await load(env,idxKey)||[];
- if(op==="put"){
-   const rec={bucket,key,value:val,version:((await load(env,"obj:"+bucket+":"+key))?.version||0)+1,updated:new Date().toISOString()};
-   await save(env,"obj:"+bucket+":"+key,rec);
-   if(!idx.includes(key)){idx.push(key);await save(env,idxKey,idx)}
-   return {ok:true,op,object:rec};
- }
- if(op==="get"){
-   const rec=await load(env,"obj:"+bucket+":"+key);
-   return rec?{ok:true,op,object:rec}:{error:"object not found",bucket,key};
- }
- if(op==="list")return {ok:true,op,bucket,keys:idx};
- if(op==="delete"){
-   idx=idx.filter(k=>k!==key);await save(env,idxKey,idx);
-   await save(env,"obj:"+bucket+":"+key,null);
-   return {ok:true,op,bucket,key};
- }
- return {error:"use /obj/put|get|list|delete/bucket/key/value"};
+ if(op==="put"){const rec={bucket,key,value:val,version:((await load(env,"obj:"+bucket+":"+key))?.version||0)+1,updated:new Date().toISOString()};await save(env,"obj:"+bucket+":"+key,rec);if(!idx.includes(key)){idx.push(key);await save(env,idxKey,idx)}return{ok:true,op,object:rec}}
+ if(op==="get"){const rec=await load(env,"obj:"+bucket+":"+key);return rec?{ok:true,op,object:rec}:{error:"object not found",bucket,key}}
+ if(op==="list")return{ok:true,op,bucket,keys:idx};
+ if(op==="delete"){idx=idx.filter(k=>k!==key);await save(env,idxKey,idx);await save(env,"obj:"+bucket+":"+key,null);return{ok:true,op,bucket,key}}
+ return{error:"use /obj/put|get|list|delete/bucket/key/value"};
 }
