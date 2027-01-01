@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "runtime": "SG v46 VM REGISTRY",
+  "runtime": "SG v47 JOB QUEUE",
   "path": "/scoreboard",
   "virtual_machines": {},
   "lanes": {
