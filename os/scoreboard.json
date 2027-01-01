@@ -1,8 +1,132 @@
 {
+  "os": "SG-OS",
+  "version": 13,
+  "runtime": "SG v41 OBJSTORE FULL",
   "ok": true,
-  "runtime": "SG v47 JOB QUEUE",
-  "path": "/scoreboard",
-  "virtual_machines": {},
+  "cell": "sg-living",
+  "peer": "sg-02",
+  "virtual_machines": {
+    "vm-data": {
+      "name": "vm-data",
+      "role": "store backup restore",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 355,
+      "last_tick": "2027-01-01T09:25:12.955Z",
+      "state": "ready"
+    },
+    "vm-identity": {
+      "name": "vm-identity",
+      "role": "owner keys trust",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 356,
+      "last_tick": "2027-01-01T09:25:13.064Z",
+      "state": "ready"
+    },
+    "vm-gate": {
+      "name": "vm-gate",
+      "role": "allow block deploy",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 354,
+      "last_tick": "2027-01-01T09:25:13.157Z",
+      "state": "ready"
+    },
+    "vm-observe": {
+      "name": "vm-observe",
+      "role": "health slo dora",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 354,
+      "last_tick": "2027-01-01T09:25:13.258Z",
+      "state": "ready"
+    },
+    "vm-shield": {
+      "name": "vm-shield",
+      "role": "security rate-limit audit",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 352,
+      "last_tick": "2027-01-01T09:25:13.352Z",
+      "state": "ready"
+    },
+    "vm-resurrect": {
+      "name": "vm-resurrect",
+      "role": "peer recovery restart",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 339,
+      "last_tick": "2027-01-01T09:25:13.451Z",
+      "state": "ready"
+    },
+    "vm-shell": {
+      "name": "vm-shell",
+      "role": "commands tools exec",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 354,
+      "last_tick": "2027-01-01T09:25:13.544Z",
+      "state": "ready"
+    },
+    "vm-commerce": {
+      "name": "vm-commerce",
+      "role": "products orders payments",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 354,
+      "last_tick": "2027-01-01T09:25:13.654Z",
+      "state": "ready"
+    },
+    "vm-capsule": {
+      "name": "vm-capsule",
+      "role": "portable export import",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 343,
+      "last_tick": "2027-01-01T09:25:13.754Z",
+      "state": "ready"
+    },
+    "vm-cell": {
+      "name": "vm-cell",
+      "role": "cell peer routing",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 351,
+      "last_tick": "2027-01-01T09:25:13.841Z",
+      "state": "ready"
+    },
+    "vm-mind": {
+      "name": "vm-mind",
+      "role": "ai brain decisions",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 352,
+      "last_tick": "2027-01-01T09:25:13.930Z",
+      "state": "ready"
+    },
+    "vm-pulse": {
+      "name": "vm-pulse",
+      "role": "heartbeat cron tick",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 346,
+      "last_tick": "2027-01-01T09:25:14.025Z",
+      "state": "ready"
+    }
+  },
   "lanes": {
     "C-sovereign": "data resurrect living capsule next"
   }
