@@ -1,10 +1,10 @@
 {
   "ok": true,
   "runtime": "SG v79 CLOCK-TICKS",
-  "cell": "sg-living",
+  "cell": "sg-02",
   "vms": 12,
   "kv": true,
   "machines": 26,
   "routes": 62,
-  "ticks": 7274
+  "ticks": 21878
 }
