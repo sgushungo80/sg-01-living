@@ -1,4 +1,4 @@
-# SG-01 Living - Package 1 Skin + Filter
+`# SG - Inventor sgushungo80 - All Rights Reserved`# SG-01 Living - Package 1 Skin + Filter
 SG-01 is a small sovereign soft machine system.
 Package 1 is Skin + Filter only.
 Skin: ordinary API - job, run, task, status. No real names.
