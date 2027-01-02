@@ -5,18 +5,18 @@
   "version": "SG v84 FULL-BOTH-FIX",
   "standard": "SG-ENTERPRISE-v1",
   "ticks": {
-    "vm-data": 1878,
-    "vm-identity": 1879,
-    "vm-gate": 1875,
-    "vm-observe": 1881,
-    "vm-shield": 1873,
-    "vm-resurrect": 1866,
-    "vm-shell": 1875,
-    "vm-commerce": 1874,
-    "vm-capsule": 1866,
-    "vm-cell": 1872,
-    "vm-mind": 1873,
-    "vm-pulse": 1866
+    "vm-data": 1901,
+    "vm-identity": 1902,
+    "vm-gate": 1898,
+    "vm-observe": 1904,
+    "vm-shield": 1896,
+    "vm-resurrect": 1889,
+    "vm-shell": 1898,
+    "vm-commerce": 1897,
+    "vm-capsule": 1889,
+    "vm-cell": 1895,
+    "vm-mind": 1896,
+    "vm-pulse": 1889
   },
-  "time": "2027-01-02T16:01:34.015Z"
+  "time": "2027-01-02T16:24:25.558Z"
 }
