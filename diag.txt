@@ -5,18 +5,18 @@
   "version": "SG v85 ORACLE-FIX",
   "standard": "SG-ENTERPRISE-v1",
   "ticks": {
-    "vm-data": 1925,
-    "vm-identity": 1926,
-    "vm-gate": 1922,
-    "vm-observe": 1928,
-    "vm-shield": 1920,
-    "vm-resurrect": 1913,
-    "vm-shell": 1922,
-    "vm-commerce": 1921,
-    "vm-capsule": 1913,
-    "vm-cell": 1919,
-    "vm-mind": 1920,
-    "vm-pulse": 1913
+    "vm-data": 1928,
+    "vm-identity": 1929,
+    "vm-gate": 1925,
+    "vm-observe": 1931,
+    "vm-shield": 1923,
+    "vm-resurrect": 1916,
+    "vm-shell": 1925,
+    "vm-commerce": 1924,
+    "vm-capsule": 1916,
+    "vm-cell": 1922,
+    "vm-mind": 1923,
+    "vm-pulse": 1916
   },
-  "time": "2027-01-02T16:48:53.683Z"
+  "time": "2027-01-02T16:51:16.054Z"
 }
