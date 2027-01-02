@@ -231,4 +231,25 @@ export default {
       const peer = await peerCell(env);
       const hb = { cell: CELL, peer: PEER, peerStatus: peer.status, vms: all(), time: now() };
       await save(env, "heartbeat:" + CELL, hb);
-      return json(hb
+      return json(hb);
+    }
+
+    if (p === "/heal") return json(await runWizard(env, "heal", body));
+    if (p === "/deploy") return json(await runWizard(env, "deploy", body));
+    if (p === "/sell") return json(await runWizard(env, "sell", body));
+    if (p === "/recover") return json(await runWizard(env, "recover", body));
+    if (p === "/decide") return json(q
+      ? { wizard: await runWizard(env, "decide", body), oracle: await ai(env, q) }
+      : await runWizard(env, "decide", body));
+
+    return json({ error: "not found", cell: CELL, peer: PEER, path: p, try: "/" });
+  },
+
+  async scheduled(event, env, ctx) {
+    const peer = await peerCell(env);
+    if (env.SG_KV) await env.SG_KV.put(
+      "heartbeat:" + CELL,
+      JSON.stringify({ cell: CELL, peer, time: now(), vms: all() })
+    );
+  }
+};
