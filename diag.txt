@@ -2,21 +2,21 @@
   "ok": true,
   "cell": "sg-living",
   "peer": "sg-02",
-  "version": "SG v84 FULL-BOTH-FIX",
+  "version": "SG v85 ORACLE-FIX",
   "standard": "SG-ENTERPRISE-v1",
   "ticks": {
-    "vm-data": 1906,
-    "vm-identity": 1907,
-    "vm-gate": 1903,
-    "vm-observe": 1909,
-    "vm-shield": 1901,
-    "vm-resurrect": 1894,
-    "vm-shell": 1903,
-    "vm-commerce": 1902,
-    "vm-capsule": 1894,
-    "vm-cell": 1900,
-    "vm-mind": 1901,
-    "vm-pulse": 1894
+    "vm-data": 1907,
+    "vm-identity": 1908,
+    "vm-gate": 1904,
+    "vm-observe": 1910,
+    "vm-shield": 1902,
+    "vm-resurrect": 1895,
+    "vm-shell": 1904,
+    "vm-commerce": 1903,
+    "vm-capsule": 1895,
+    "vm-cell": 1901,
+    "vm-mind": 1902,
+    "vm-pulse": 1895
   },
-  "time": "2027-01-02T16:29:50.077Z"
+  "time": "2027-01-02T16:30:48.889Z"
 }
