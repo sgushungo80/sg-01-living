@@ -1,10 +1,7 @@
 {
   "ok": true,
-  "runtime": "SG v79 CLOCK-TICKS",
-  "cell": "sg-02",
-  "vms": 12,
-  "kv": true,
-  "machines": 26,
-  "routes": 62,
-  "ticks": 21878
+  "cell": "sg-living",
+  "peer": "sg-02",
+  "version": "SG v80 CELL-FIX",
+  "time": "2027-01-02T15:29:26.765Z"
 }
