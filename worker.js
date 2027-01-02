@@ -1,5 +1,5 @@
 // CLOCK-TICKS — SG LIVING DOES BOTH — FULL
-const V = "SG v84 FULL-BOTH-FIX";
+const V = "SG v85 ORACLE-FIX";
 const STD = "SG-ENTERPRISE-v1";
 const CELL = "sg-living";
 const PEER = "sg-02";
@@ -97,16 +97,28 @@ async function peerCell(env) {
 }
 
 async function ai(env, q) {
-  try {
-    if (!env.AI) return { error: "AI binding missing", answer: null };
-    const r = await env.AI.run("@cf/meta/llama-3.1-8b-instruct", {
-      messages: [
-        { role: "system", content: "You are Oracle of SG cell sg-living, peer sg-02. Answer short and clear." },
-        { role: "user", content: q }
-      ]
-    });
-    return { cell: CELL, peer: PEER, seat: "Oracle", agent: "think-agent", question: q, answer: r.response || r, time: now() };
-  } catch (e) { return { error: String(e), question: q }; }
+  if (!env.AI) return { error: "AI binding missing", answer: null };
+  const models = [
+    "@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    "@cf/meta/llama-4-scout-17b-16e-instruct"
+  ];
+  let lastError = "";
+  for (const model of models) {
+    try {
+      const r = await env.AI.run(model, {
+        messages: [
+          { role: "system", content: "You are Oracle of SG cell sg-living, peer sg-02. Answer short and clear." },
+          { role: "user", content: q }
+        ]
+      });
+      return {
+        cell: CELL, peer: PEER, seat: "Oracle", agent: "think-agent",
+        model, question: q, answer: r.response || r, time: now()
+      };
+    } catch (e) { lastError = String(e); }
+  }
+  return { error: lastError, question: q };
 }
 
 async function runWizard(env, name, input = {}) {
@@ -219,25 +231,4 @@ export default {
       const peer = await peerCell(env);
       const hb = { cell: CELL, peer: PEER, peerStatus: peer.status, vms: all(), time: now() };
       await save(env, "heartbeat:" + CELL, hb);
-      return json(hb);
-    }
-
-    if (p === "/heal") return json(await runWizard(env, "heal", body));
-    if (p === "/deploy") return json(await runWizard(env, "deploy", body));
-    if (p === "/sell") return json(await runWizard(env, "sell", body));
-    if (p === "/recover") return json(await runWizard(env, "recover", body));
-    if (p === "/decide") return json(q
-      ? { wizard: await runWizard(env, "decide", body), oracle: await ai(env, q) }
-      : await runWizard(env, "decide", body));
-
-    return json({ error: "not found", cell: CELL, peer: PEER, path: p, try: "/" });
-  },
-
-  async scheduled(event, env, ctx) {
-    const peer = await peerCell(env);
-    if (env.SG_KV) await env.SG_KV.put(
-      "heartbeat:" + CELL,
-      JSON.stringify({ cell: CELL, peer, time: now(), vms: all() })
-    );
-  }
-};
+      return json(hb
