@@ -1,0 +1,481 @@
+{
+  "capsule": "SG-CAPSULE-v1",
+  "cell": "sg-living",
+  "peer": "sg-02",
+  "version": "SG v85 ORACLE-FIX",
+  "standard": "SG-ENTERPRISE-v1",
+  "exported": "2027-01-02T16:45:54.100Z",
+  "cells": [
+    {
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "version": "SG v85 ORACLE-FIX",
+      "standard": "SG-ENTERPRISE-v1",
+      "status": "live",
+      "organs": [
+        "Keeper",
+        "Judge",
+        "Gatekeeper",
+        "Watcher",
+        "Guardian",
+        "Phoenix",
+        "Builder",
+        "Merchant",
+        "Archivist",
+        "Router",
+        "Oracle",
+        "Heart"
+      ],
+      "vms": [
+        "vm-data",
+        "vm-identity",
+        "vm-gate",
+        "vm-observe",
+        "vm-shield",
+        "vm-resurrect",
+        "vm-shell",
+        "vm-commerce",
+        "vm-capsule",
+        "vm-cell",
+        "vm-mind",
+        "vm-pulse"
+      ],
+      "agents": [
+        {
+          "agent": "backup-agent",
+          "vm": "vm-data",
+          "seat": "Keeper",
+          "role": "store backup",
+          "cell": "sg-living",
+          "ticks": 1922,
+          "state": "ready"
+        },
+        {
+          "agent": "key-agent",
+          "vm": "vm-identity",
+          "seat": "Judge",
+          "role": "owner keys",
+          "cell": "sg-living",
+          "ticks": 1923,
+          "state": "ready"
+        },
+        {
+          "agent": "policy-agent",
+          "vm": "vm-gate",
+          "seat": "Gatekeeper",
+          "role": "allow block",
+          "cell": "sg-living",
+          "ticks": 1919,
+          "state": "ready"
+        },
+        {
+          "agent": "slo-agent",
+          "vm": "vm-observe",
+          "seat": "Watcher",
+          "role": "health slo",
+          "cell": "sg-living",
+          "ticks": 1925,
+          "state": "ready"
+        },
+        {
+          "agent": "audit-agent",
+          "vm": "vm-shield",
+          "seat": "Guardian",
+          "role": "security audit",
+          "cell": "sg-living",
+          "ticks": 1917,
+          "state": "ready"
+        },
+        {
+          "agent": "peer-agent",
+          "vm": "vm-resurrect",
+          "seat": "Phoenix",
+          "role": "peer recovery",
+          "cell": "sg-living",
+          "ticks": 1910,
+          "state": "ready"
+        },
+        {
+          "agent": "exec-agent",
+          "vm": "vm-shell",
+          "seat": "Builder",
+          "role": "commands exec",
+          "cell": "sg-living",
+          "ticks": 1919,
+          "state": "ready"
+        },
+        {
+          "agent": "sales-agent",
+          "vm": "vm-commerce",
+          "seat": "Merchant",
+          "role": "orders payments",
+          "cell": "sg-living",
+          "ticks": 1918,
+          "state": "ready"
+        },
+        {
+          "agent": "export-agent",
+          "vm": "vm-capsule",
+          "seat": "Archivist",
+          "role": "export import",
+          "cell": "sg-living",
+          "ticks": 1910,
+          "state": "ready"
+        },
+        {
+          "agent": "route-agent",
+          "vm": "vm-cell",
+          "seat": "Router",
+          "role": "cell routing",
+          "cell": "sg-living",
+          "ticks": 1916,
+          "state": "ready"
+        },
+        {
+          "agent": "think-agent",
+          "vm": "vm-mind",
+          "seat": "Oracle",
+          "role": "ai decisions",
+          "cell": "sg-living",
+          "ticks": 1917,
+          "state": "ready"
+        },
+        {
+          "agent": "cron-agent",
+          "vm": "vm-pulse",
+          "seat": "Heart",
+          "role": "heartbeat cron",
+          "cell": "sg-living",
+          "ticks": 1910,
+          "state": "ready"
+        }
+      ],
+      "capsule": true,
+      "federation": true,
+      "time": "2027-01-02T16:45:54.100Z"
+    },
+    {
+      "cell": "sg-02",
+      "peer": "sg-living",
+      "version": "SG v85 ORACLE-FIX",
+      "standard": "SG-ENTERPRISE-v1",
+      "status": "live",
+      "organs": [
+        "Keeper",
+        "Judge",
+        "Gatekeeper",
+        "Watcher",
+        "Guardian",
+        "Phoenix",
+        "Builder",
+        "Merchant",
+        "Archivist",
+        "Router",
+        "Oracle",
+        "Heart"
+      ],
+      "vms": [
+        "vm-data",
+        "vm-identity",
+        "vm-gate",
+        "vm-observe",
+        "vm-shield",
+        "vm-resurrect",
+        "vm-shell",
+        "vm-commerce",
+        "vm-capsule",
+        "vm-cell",
+        "vm-mind",
+        "vm-pulse"
+      ],
+      "agents": [
+        {
+          "agent": "backup-agent",
+          "vm": "vm-data",
+          "seat": "Keeper",
+          "role": "store backup",
+          "cell": "sg-02",
+          "ticks": 1922,
+          "state": "ready"
+        },
+        {
+          "agent": "key-agent",
+          "vm": "vm-identity",
+          "seat": "Judge",
+          "role": "owner keys",
+          "cell": "sg-02",
+          "ticks": 1923,
+          "state": "ready"
+        },
+        {
+          "agent": "policy-agent",
+          "vm": "vm-gate",
+          "seat": "Gatekeeper",
+          "role": "allow block",
+          "cell": "sg-02",
+          "ticks": 1919,
+          "state": "ready"
+        },
+        {
+          "agent": "slo-agent",
+          "vm": "vm-observe",
+          "seat": "Watcher",
+          "role": "health slo",
+          "cell": "sg-02",
+          "ticks": 1925,
+          "state": "ready"
+        },
+        {
+          "agent": "audit-agent",
+          "vm": "vm-shield",
+          "seat": "Guardian",
+          "role": "security audit",
+          "cell": "sg-02",
+          "ticks": 1917,
+          "state": "ready"
+        },
+        {
+          "agent": "peer-agent",
+          "vm": "vm-resurrect",
+          "seat": "Phoenix",
+          "role": "peer recovery",
+          "cell": "sg-02",
+          "ticks": 1910,
+          "state": "ready"
+        },
+        {
+          "agent": "exec-agent",
+          "vm": "vm-shell",
+          "seat": "Builder",
+          "role": "commands exec",
+          "cell": "sg-02",
+          "ticks": 1919,
+          "state": "ready"
+        },
+        {
+          "agent": "sales-agent",
+          "vm": "vm-commerce",
+          "seat": "Merchant",
+          "role": "orders payments",
+          "cell": "sg-02",
+          "ticks": 1918,
+          "state": "ready"
+        },
+        {
+          "agent": "export-agent",
+          "vm": "vm-capsule",
+          "seat": "Archivist",
+          "role": "export import",
+          "cell": "sg-02",
+          "ticks": 1910,
+          "state": "ready"
+        },
+        {
+          "agent": "route-agent",
+          "vm": "vm-cell",
+          "seat": "Router",
+          "role": "cell routing",
+          "cell": "sg-02",
+          "ticks": 1916,
+          "state": "ready"
+        },
+        {
+          "agent": "think-agent",
+          "vm": "vm-mind",
+          "seat": "Oracle",
+          "role": "ai decisions",
+          "cell": "sg-02",
+          "ticks": 1917,
+          "state": "ready"
+        },
+        {
+          "agent": "cron-agent",
+          "vm": "vm-pulse",
+          "seat": "Heart",
+          "role": "heartbeat cron",
+          "cell": "sg-02",
+          "ticks": 1910,
+          "state": "ready"
+        }
+      ],
+      "capsule": true,
+      "federation": true,
+      "time": "2027-01-02T16:45:54.100Z"
+    }
+  ],
+  "vms": {
+    "vm-data": {
+      "name": "vm-data",
+      "seat": "Keeper",
+      "agent": "backup-agent",
+      "role": "store backup",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 1922,
+      "state": "ready",
+      "standard": "SG-ENTERPRISE-v1"
+    },
+    "vm-identity": {
+      "name": "vm-identity",
+      "seat": "Judge",
+      "agent": "key-agent",
+      "role": "owner keys",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 1923,
+      "state": "ready",
+      "standard": "SG-ENTERPRISE-v1"
+    },
+    "vm-gate": {
+      "name": "vm-gate",
+      "seat": "Gatekeeper",
+      "agent": "policy-agent",
+      "role": "allow block",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 1919,
+      "state": "ready",
+      "standard": "SG-ENTERPRISE-v1"
+    },
+    "vm-observe": {
+      "name": "vm-observe",
+      "seat": "Watcher",
+      "agent": "slo-agent",
+      "role": "health slo",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 1925,
+      "state": "ready",
+      "standard": "SG-ENTERPRISE-v1"
+    },
+    "vm-shield": {
+      "name": "vm-shield",
+      "seat": "Guardian",
+      "agent": "audit-agent",
+      "role": "security audit",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 1917,
+      "state": "ready",
+      "standard": "SG-ENTERPRISE-v1"
+    },
+    "vm-resurrect": {
+      "name": "vm-resurrect",
+      "seat": "Phoenix",
+      "agent": "peer-agent",
+      "role": "peer recovery",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 1910,
+      "state": "ready",
+      "standard": "SG-ENTERPRISE-v1"
+    },
+    "vm-shell": {
+      "name": "vm-shell",
+      "seat": "Builder",
+      "agent": "exec-agent",
+      "role": "commands exec",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 1919,
+      "state": "ready",
+      "standard": "SG-ENTERPRISE-v1"
+    },
+    "vm-commerce": {
+      "name": "vm-commerce",
+      "seat": "Merchant",
+      "agent": "sales-agent",
+      "role": "orders payments",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 1918,
+      "state": "ready",
+      "standard": "SG-ENTERPRISE-v1"
+    },
+    "vm-capsule": {
+      "name": "vm-capsule",
+      "seat": "Archivist",
+      "agent": "export-agent",
+      "role": "export import",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 1910,
+      "state": "ready",
+      "standard": "SG-ENTERPRISE-v1"
+    },
+    "vm-cell": {
+      "name": "vm-cell",
+      "seat": "Router",
+      "agent": "route-agent",
+      "role": "cell routing",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 1916,
+      "state": "ready",
+      "standard": "SG-ENTERPRISE-v1"
+    },
+    "vm-mind": {
+      "name": "vm-mind",
+      "seat": "Oracle",
+      "agent": "think-agent",
+      "role": "ai decisions",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 1917,
+      "state": "ready",
+      "standard": "SG-ENTERPRISE-v1"
+    },
+    "vm-pulse": {
+      "name": "vm-pulse",
+      "seat": "Heart",
+      "agent": "cron-agent",
+      "role": "heartbeat cron",
+      "actual": "living",
+      "cell": "sg-living",
+      "peer": "sg-02",
+      "ticks": 1910,
+      "state": "ready",
+      "standard": "SG-ENTERPRISE-v1"
+    }
+  },
+  "wizards": {
+    "heal": [
+      "slo-agent",
+      "audit-agent",
+      "peer-agent",
+      "cron-agent"
+    ],
+    "deploy": [
+      "policy-agent",
+      "exec-agent",
+      "slo-agent"
+    ],
+    "sell": [
+      "sales-agent",
+      "key-agent",
+      "export-agent"
+    ],
+    "recover": [
+      "backup-agent",
+      "peer-agent",
+      "export-agent",
+      "cron-agent"
+    ],
+    "decide": [
+      "think-agent",
+      "policy-agent",
+      "audit-agent"
+    ]
+  }
+}
