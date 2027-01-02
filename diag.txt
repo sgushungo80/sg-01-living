@@ -2,6 +2,21 @@
   "ok": true,
   "cell": "sg-living",
   "peer": "sg-02",
-  "version": "SG v80 CELL-FIX",
-  "time": "2027-01-02T15:29:26.765Z"
+  "version": "SG v83 FULL-BOTH",
+  "standard": "SG-ENTERPRISE-v1",
+  "ticks": {
+    "vm-data": 1851,
+    "vm-identity": 1852,
+    "vm-gate": 1848,
+    "vm-observe": 1854,
+    "vm-shield": 1846,
+    "vm-resurrect": 1839,
+    "vm-shell": 1848,
+    "vm-commerce": 1847,
+    "vm-capsule": 1839,
+    "vm-cell": 1845,
+    "vm-mind": 1846,
+    "vm-pulse": 1839
+  },
+  "time": "2027-01-02T15:34:36.187Z"
 }
