@@ -2,21 +2,21 @@
   "ok": true,
   "cell": "sg-living",
   "peer": "sg-02",
-  "version": "SG v83 FULL-BOTH",
+  "version": "SG v84 FULL-BOTH-FIX",
   "standard": "SG-ENTERPRISE-v1",
   "ticks": {
-    "vm-data": 1852,
-    "vm-identity": 1853,
-    "vm-gate": 1849,
-    "vm-observe": 1855,
-    "vm-shield": 1847,
-    "vm-resurrect": 1840,
-    "vm-shell": 1849,
-    "vm-commerce": 1848,
-    "vm-capsule": 1840,
-    "vm-cell": 1846,
-    "vm-mind": 1847,
-    "vm-pulse": 1840
+    "vm-data": 1870,
+    "vm-identity": 1871,
+    "vm-gate": 1867,
+    "vm-observe": 1873,
+    "vm-shield": 1865,
+    "vm-resurrect": 1858,
+    "vm-shell": 1867,
+    "vm-commerce": 1866,
+    "vm-capsule": 1858,
+    "vm-cell": 1864,
+    "vm-mind": 1865,
+    "vm-pulse": 1858
   },
-  "time": "2027-01-02T15:35:35.925Z"
+  "time": "2027-01-02T15:53:53.831Z"
 }
