@@ -1,7 +1,9 @@
 {
   "error": "not found",
+  "cell": "sg-living",
+  "peer": "sg-02",
   "path": "/scoreboard",
-  "docs": "/docs",
+  "try": "/",
   "virtual_machines": {},
   "lanes": {
     "C-sovereign": "data resurrect living capsule next"
